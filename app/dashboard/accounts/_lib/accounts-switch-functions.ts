@@ -22,12 +22,12 @@ async function requireSuperAdmin() {
 export async function accounts_getAccounts() {
     await requireSuperAdmin()
     const users = await prisma.user.findMany({
-        select: { id: true, email: true, phone: true, role: true, workspace: { select: { name: true } } },
+        select: { id: true, email: true, phone: true, isSuperAdmin: true, workspace: { select: { name: true } } },
         orderBy: { id: "asc" },
     })
     return users.map((user) => ({
         id: user.id, name: user.email || user.phone || `User ${user.id}`,
-        email: user.email, role: user.role || "No role", workspace: user.workspace?.name || "No workspace",
+        email: user.email, isSuperAdmin: user.isSuperAdmin, workspace: user.workspace?.name || "No workspace",
     }))
 }
 

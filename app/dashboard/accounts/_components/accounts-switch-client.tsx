@@ -47,7 +47,7 @@ export function AccountsSwitchClient({ accounts }: { accounts: Awaited<ReturnTyp
                         <TableRow>
                             <TableHead scope="col" className="px-4 py-3 font-medium">Account</TableHead>
                             <TableHead scope="col" className="px-4 py-3 font-medium">Workspace</TableHead>
-                            <TableHead scope="col" className="px-4 py-3 font-medium">Role</TableHead>
+                            <TableHead scope="col" className="px-4 py-3 font-medium">Super admin</TableHead>
                             <TableHead scope="col" className="px-4 py-3 text-right font-medium">Action</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -58,7 +58,7 @@ export function AccountsSwitchClient({ accounts }: { accounts: Awaited<ReturnTyp
                                     <p className="font-medium">{account.name}</p>
                                 </TableCell>
                                 <TableCell className="whitespace-nowrap px-4 py-4">{account.workspace}</TableCell>
-                                <TableCell className="px-4 py-4"><Badge variant="secondary">{account.role}</Badge></TableCell>
+                                <TableCell className="px-4 py-4">{account.isSuperAdmin ? "Yes" : "No"}</TableCell>
                                 <TableCell className="px-4 py-4 text-right">
                                     <SwitchAccountButton id={account.id} name={account.name} />
                                 </TableCell>
