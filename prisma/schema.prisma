@@ -210,12 +210,31 @@ model Agent {
   config             Json
   llmConfig          Json
   versions           AgentVersion[]
+  simulations        AgentSimulation[]
   conversationalFlow ConversationalFlow?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([workspaceId])
+}
+
+model AgentSimulation {
+  id               String   @id @default(cuid())
+
+  agentId          String
+  agent            Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  simulationIds    String[] @default([])
+
+  name             String
+  userPrompt       String
+  successCriteria  String
+  variables        Json     @default("[]")
+  model            String
+  createdAt        DateTime @default(now())
+
+  @@index([agentId, createdAt])
 }
 
 model ConversationalFlow {

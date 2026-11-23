@@ -8,6 +8,9 @@ type JobMetadata = {
 export type RuntimeAgentConfig = Pick<AgentSessionAgent, "channel" | "config" | "llmConfig">
 
 export function getAgentIdFromJob(ctx: JobContext): string {
+  const simulationAgentId = checkForSimulationAgent(ctx);
+  if (simulationAgentId) return simulationAgentId;
+
   if (!ctx.job.metadata) { throw new Error("Job metadata is missing"); }
 
   const metadata = JSON.parse(ctx.job.metadata) as JobMetadata;
@@ -31,4 +34,14 @@ export async function getAgentConfig(agentId: string) {
   // console.log("==================================");
 
   return agent
+}
+
+
+function checkForSimulationAgent(ctx: JobContext): string | undefined {
+  const simulation = ctx.simulationContext();
+  if (!simulation) return;
+
+  const agentId = simulation.userdata()?.agentId;
+  if (typeof agentId !== "string" || !agentId.trim()) { throw new Error("agentId is missing from simulation userdata"); }
+  return agentId.trim();
 }

@@ -141,6 +141,8 @@ import { handoff, tool } from "@livekit/agents";
 
 // src/ingestion/get-agent-config.ts
 function getAgentIdFromJob(ctx) {
+  const simulationAgentId = checkForSimulationAgent(ctx);
+  if (simulationAgentId) return simulationAgentId;
   if (!ctx.job.metadata) {
     throw new Error("Job metadata is missing");
   }
@@ -159,6 +161,15 @@ async function getAgentConfig(agentId) {
   }
   const agent = await response.json();
   return agent;
+}
+function checkForSimulationAgent(ctx) {
+  const simulation = ctx.simulationContext();
+  if (!simulation) return;
+  const agentId = simulation.userdata()?.agentId;
+  if (typeof agentId !== "string" || !agentId.trim()) {
+    throw new Error("agentId is missing from simulation userdata");
+  }
+  return agentId.trim();
 }
 
 // src/agent-config/general-tools/agent-swap.ts
@@ -381,18 +392,34 @@ function createCallTransferTool(agentConfig, createTargetAgent) {
         return option.type === "warm_transfer" ? "Warm transfer requires a valid predefined phone number or SIP URI." : "Call transfer is not configured with a valid static phone number or SIP URI.";
       }
       if (option.type === "warm_transfer") {
-        if (!process.env.LIVEKIT_SIP_OUTBOUND_TRUNK) {
-          return "Warm transfer is unavailable because LIVEKIT_SIP_OUTBOUND_TRUNK is not configured.";
-        }
         const privateHandoff = option.private_handoff_option;
         try {
+          const room2 = ctx.session._roomIO?.rtcRoom ?? getJobContext().room;
+          const sipCaller2 = Array.from(room2.remoteParticipants.values()).find((participant) => participant.kind === ParticipantKind.SIP);
+          const phoneNumber = sipCaller2?.attributes["sip.trunkPhoneNumber"]?.trim();
+          if (!phoneNumber) {
+            return "Warm transfer is unavailable because the current call\u2019s phone number could not be identified. Continue helping the caller.";
+          }
+          const baseUrl = process.env.NEXTJS_APP_URL ?? "http://localhost:3000";
+          const url = new URL("/api/livekit/transfer-call-warm-transfer/get-sip-outbound-trunk", baseUrl);
+          url.searchParams.set("phoneNumber", phoneNumber);
+          const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(1e4) });
+          if (!response.ok) {
+            throw new Error(`Failed to fetch outbound SIP trunk (${response.status})`);
+          }
+          const data = await response.json();
+          const sipTrunkId = data && typeof data === "object" && "sipTrunkId" in data && typeof data.sipTrunkId === "string" ? data.sipTrunkId.trim() : "";
+          if (!sipTrunkId) {
+            throw new Error("Outbound SIP trunk response is missing sipTrunkId.");
+          }
           const sipHeaders = getSipHeaders(config);
           const dtmf = getTransferDtmf(config);
           const greetingSpeech = privateHandoff?.type === "static_message" ? privateHandoff.message.trim() || void 0 : void 0;
           const instructions = privateHandoff?.type === "prompt" && privateHandoff.prompt.trim() ? { extra: privateHandoff.prompt.trim() } : void 0;
           const task = new workflows.WarmTransferTask({
             sipCallTo: destination,
-            sipTrunkId: process.env.LIVEKIT_SIP_OUTBOUND_TRUNK,
+            sipTrunkId,
+            sipNumber: phoneNumber,
             ringingTimeout: Math.max(1e3, getRingingTimeoutSeconds(config) * 1e3),
             chatCtx: ctx.session.chatCtx,
             ...sipHeaders ? { sipHeaders } : {},
@@ -14165,7 +14192,15 @@ function registerCallSettingsDetectVoicemail(ctx, session, { channel, config }) 
   }
   async function detect() {
     try {
-      detector = new voice6.AMD(session, { interruptOnMachine: false, waitUntilFinished: true, ...prompt ? { prompt } : {} });
+      detector = new voice6.AMD(session, {
+        interruptOnMachine: false,
+        waitUntilFinished: false,
+        noSpeechTimeoutMs: 1e3,
+        // hard values
+        detectionTimeoutMs: 5e3,
+        // hard values
+        ...prompt ? { prompt } : {}
+      });
       session.once(voice6.AgentSessionEventTypes.Close, cleanup);
       ctx.addShutdownCallback(cleanup);
       const prediction = await detector.execute();
