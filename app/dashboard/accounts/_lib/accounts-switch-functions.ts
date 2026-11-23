@@ -7,14 +7,16 @@ import { getCurrentUserId } from "@/lib/auth"
 import { AUTH_TOKEN } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 
-const SUPERADMIN_USER_IDS = [1, 2, 3, 4] // Apoorv, Satyam
-
 async function requireSuperAdmin() {
     const id = await getCurrentUserId()
-    if (!id || !await prisma.user.findUnique({ where: { id }, select: { id: true } })) {
-        throw new Error("Please log in first.")
-    }
-    if (!SUPERADMIN_USER_IDS.includes(id)) { redirect("/dashboard") }
+    if (!id) throw new Error("Please log in first.")
+
+    const user = await prisma.user.findUnique({
+        where: { id },
+        select: { isSuperAdmin: true },
+    })
+    if (!user) throw new Error("Please log in first.")
+    if (!user.isSuperAdmin) redirect("/dashboard")
 }
 
 export async function accounts_getAccounts() {
