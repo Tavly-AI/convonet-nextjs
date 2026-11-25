@@ -8,6 +8,7 @@ import { VOICE_RUNTIME_AGENT_NAME } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 import type { CallRecordDatabaseData } from "../sessionReport/types"
 import { PER_SESSION_TEST_TYPE } from "@/app/agents/_components/main/agent-session-tertiary-server"
+import { Session_agent_JobMetadata_DynamicVariables, type Session_agent_JobMetadata } from "@/app/agents/_lib/session-storage/session_agent_job_metadata"
 
 export const runtime = "nodejs"
 
@@ -52,11 +53,15 @@ export async function POST(request: Request) {
         })
 
         const livekit = new LiveKitAPI({ host: url, apiKey, secret: apiSecret, })
+        const session_jobMetadata: Session_agent_JobMetadata = {
+            agentId: input.agentId,
+            session_dynamic_variables: await Session_agent_JobMetadata_DynamicVariables(),
+        }
 
         await appendDataBaseCallRecord(userId, roomName, input.agentId,)
 
         await livekit.agentDispatch.createDispatch(roomName, VOICE_RUNTIME_AGENT_NAME, {
-            metadata: JSON.stringify({ agentId: input.agentId }),
+            metadata: JSON.stringify(session_jobMetadata),
         })
 
         return NextResponse.json({

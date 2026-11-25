@@ -1,7 +1,7 @@
 import { BATCH_CALL_INNGEST_CONSTANTS } from "../_lib/batch-call-inngest-constants"
 import { Inngest } from "inngest"
 import { prisma } from "@/lib/prisma"
-import { BATCH_CALL_MAX_CPS, type BatchCallGlobalType } from "../_lib/batch-call-global-types"
+import { BATCH_CALL_MAX_CPS, batchCallCreateSchema, type BatchCallGlobalType } from "../_lib/batch-call-global-types"
 import { startOutboundTestCall } from "../../phone-numbers/_lib/outbound-call-actions"
 import { batchCallGetWorkspaceCurrentBatchOngoingCallCount } from "../_lib/batch-call-pipeline-functions"
 import { batchCallGetTriggerTimestamp } from "./batch-call-db-actions"
@@ -97,6 +97,7 @@ export const batchCallInngestProcess = batchCallInngestClient.createFunction(
                     workspaceId,
                     phoneNumberId: batchCallData.fromPhoneNumberId,
                     destinationNumber: task.to_number,
+                    session_agent_job_metadata_dynamicVariables: batchCallCreateSchema.shape.tasks.element.shape.llm_dynamic_variables.parse(task.llm_dynamic_variables ?? undefined),
                 },
             })
 
@@ -165,12 +166,12 @@ export const batchCallInngestTaskProcess = batchCallInngestClient.createFunction
         triggers: [{ event: BATCH_CALL_INNGEST_CONSTANTS.events.callDispatch }],
     },
     async ({ event, step }) => {
-        const { batchCallId, taskId, workspaceId, phoneNumberId, destinationNumber } = event.data
+        const { batchCallId, taskId, workspaceId, phoneNumberId, destinationNumber, session_agent_job_metadata_dynamicVariables } = event.data
 
         await step.run(BATCH_CALL_INNGEST_CONSTANTS.steps.dialer.call(taskId), async () => {
 
             try {
-                await startOutboundTestCall({ phoneNumberId, destinationNumber, workspaceId, batchCallId })
+                await startOutboundTestCall({ phoneNumberId, destinationNumber, workspaceId, batchCallId, session_agent_job_metadata_dynamicVariables_from_batch_call: session_agent_job_metadata_dynamicVariables })
 
                 await batchCallTaskUpdateWorkerStatus(taskId).completed()
             } catch (error) {

@@ -24,7 +24,7 @@ export default defineAgent({
   entry: async (ctx) => {
 
     const agentId = getAgentIdFromJob(ctx);
-    const agentConfig = await getAgentConfig(agentId);
+    const agentConfig = await getAgentConfig(agentId, ctx);
 
     provisionForOverRideAgentChannelType(agentConfig, ctx.job.room?.name);
 

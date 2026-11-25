@@ -3,6 +3,7 @@
 import { Card, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AgentSessionTertiaryClient, { AgentSessionLlmClient } from "./agent-session-tertiary-client";
+import AgentSessionTertiaryDynamicVariables from "./agent-session-tertiary-dynamic-variables";
 import { useSearchParams } from "next/navigation";
 import { isChatAgentSession } from "./agent-session-start-speaker";
 import { useState } from "react";
@@ -29,11 +30,12 @@ export default function AgentSessionTertiaryTab() {
         <>
             <Card className="h-full min-h-0 overflow-y-auto gap-0 py-0">
                 <Tabs value={sessionTestType} onValueChange={setSessionTestType} className="h-full gap-0">
-                    <CardHeader className="border-b py-3">
+                    <CardHeader className="flex flex-wrap items-center gap-2 border-b py-3">
                         <TabsList>
                             {!isChat && <TabsTrigger value={PER_SESSION_TEST_TYPE.AUDIO}>Test Audio</TabsTrigger>}
                             <TabsTrigger value={PER_SESSION_TEST_TYPE.LLM}>Test LLM</TabsTrigger>
                         </TabsList>
+                        <AgentSessionTertiaryDynamicVariables />
                     </CardHeader>
                     <TabsContent value={PER_SESSION_TEST_TYPE.AUDIO} className="mt-0 min-h-0 flex-1">
                         <AgentSessionTertiaryClient />

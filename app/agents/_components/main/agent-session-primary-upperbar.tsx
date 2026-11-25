@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator"
 import { countTokensUsedByCurrentAgent } from "../../_actions/count-tokens-used-by-current-agent"
 import { BILLING_GLOBAL_CONFIG_VALUES } from "@/app/dashboard/billing/_lib/billing-payment-config"
 import { VOICES_UPDATED } from "../../_data/voices-updated"
+import throttle from "lodash.throttle"
 
 export function AgentSessionPrimaryUpperbar({ latency = "1620-2100ms" }: { latency?: string }) {
     return (
@@ -166,8 +167,11 @@ function CalculateTokens() {
             }
         }
 
+        // handle throttle
+        const throttledUpdate = throttle(update, 3000)
+
         void update()
-        const interval = setInterval(update, 1000)
+        const interval = setInterval(throttledUpdate, 1000)
 
         return () => {
             active = false

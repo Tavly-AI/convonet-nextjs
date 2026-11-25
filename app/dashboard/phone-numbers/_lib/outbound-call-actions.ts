@@ -5,6 +5,7 @@ import { LiveKitAPI, SipCallError } from "livekit-server-sdk"
 import { z } from "zod"
 
 import { getCurrentWorkspaceId } from "@/app/agents/_lib/helper-actions"
+import { Session_agent_JobMetadata_DynamicVariables, type Session_agent_JobMetadata } from "@/app/agents/_lib/session-storage/session_agent_job_metadata"
 import { AGENT_CHANNELS, INTERNATION_PHONE_NUMBER_SCHEMA, VOICE_RUNTIME_AGENT_NAME } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 
@@ -13,7 +14,7 @@ const startOutboundTestCallSchema = z.object({
   destinationNumber: INTERNATION_PHONE_NUMBER_SCHEMA,
 })
 
-export async function startOutboundTestCall(input: { phoneNumberId: string; destinationNumber: string, workspaceId?: string, batchCallId?: string }) {
+export async function startOutboundTestCall(input: { phoneNumberId: string; destinationNumber: string, workspaceId?: string, batchCallId?: string, session_agent_job_metadata_dynamicVariables_from_batch_call?: Session_agent_JobMetadata["session_dynamic_variables"] }) {
 
   const parsed = startOutboundTestCallSchema.parse(input)
   const workspaceId = input.workspaceId ?? await getCurrentWorkspaceId()
@@ -67,12 +68,16 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
   const roomName = `outbound-${randomUUID()}`
   const participantIdentity = `outbound-${randomUUID()}`
   const livekit = new LiveKitAPI({ host, apiKey, secret })
+  const session_jobMetadata: Session_agent_JobMetadata = {
+    agentId: agent.id,
+    session_dynamic_variables: input.batchCallId ? input.session_agent_job_metadata_dynamicVariables_from_batch_call : await Session_agent_JobMetadata_DynamicVariables(),
+  }
 
   const dispatch = await livekit.agentDispatch.createDispatch(
     roomName,
     VOICE_RUNTIME_AGENT_NAME,
     {
-      metadata: JSON.stringify({ agentId: agent.id }),
+      metadata: JSON.stringify(session_jobMetadata),
     }
   )
 
