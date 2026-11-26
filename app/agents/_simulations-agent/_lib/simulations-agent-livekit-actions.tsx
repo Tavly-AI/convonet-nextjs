@@ -3,17 +3,20 @@
 import type { z } from "zod"
 
 import { getCurrentWorkspaceId } from "@/app/agents/_lib/helper-actions"
+import type { Session_agent_JobMetadata } from "@/app/agents/_lib/session-storage/session_agent_job_metadata"
+import { VOICE_RUNTIME_AGENT_NAME } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 
 import { simulationRequestSchema } from "./simulations-agent-global-types"
 
-const projectId = process.env.LIVEKIT_PROJECT_ID || "p_1go6ic5899d"
-const agentName = process.env.LIVEKIT_SIMULATION_AGENT_NAME || "my-agent-123123"
-const token = process.env.LIVEKIT_SESSION_TOKEN || "aeabc857-816d-4d63-a4cc-58e14d4609b0"
+const projectId = process.env.LIVEKIT_PROJECT_ID
+const token = process.env.LIVEKIT_SESSION_TOKEN
 
-const runsUrl = `https://beta-api.livekit.cloud/v0/projects/${encodeURIComponent(projectId)}/simulation-runs`
+const runsUrl = projectId
+    ? `https://beta-api.livekit.cloud/v0/projects/${encodeURIComponent(projectId)}/simulation-runs`
+    : undefined
 
-export async function simulations_agent_livekit_startRun(agentId: string, scenarios: Pick<z.output<typeof simulationRequestSchema>, "name" | "userPrompt" | "successCriteria">[],) {
+export async function simulations_agent_livekit_startRun(agentId: string, scenarios: (Pick<z.output<typeof simulationRequestSchema>, "name" | "userPrompt" | "successCriteria"> & { variables?: unknown })[],) {
     if (!Array.isArray(scenarios) || scenarios.length < 1 || scenarios.length > 250) { return { ok: false, status: 400, error: "Select between 1 and 250 test cases" } as const }
 
     const workspaceId = await getCurrentWorkspaceId()
@@ -21,23 +24,30 @@ export async function simulations_agent_livekit_startRun(agentId: string, scenar
     const agent = await prisma.agent.findUnique({ where: { id: agentId, workspaceId }, select: { id: true } })
     if (!agent) return { ok: false, status: 404, error: "Agent not found" } as const
 
-    if (!token) return { ok: false, status: 503, error: "LiveKit simulations are not configured" } as const
+    if (!runsUrl || !token) return { ok: false, status: 503, error: "LiveKit simulations are not configured" } as const
 
-    const userdata = JSON.stringify({ agentId: agent.id, workspaceId })
     const response = await fetch(runsUrl, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-            agentName,
+            agentName: VOICE_RUNTIME_AGENT_NAME,
             mode: "SIMULATION_MODE_TEXT",
             scenarioGroup: {
                 name: inputs.length === 1 ? inputs[0].name : "Selected test cases",
-                scenarios: inputs.map(input => ({
-                    label: input.name,
-                    instructions: input.userPrompt,
-                    agentExpectations: input.successCriteria,
-                    userdata,
-                })),
+                scenarios: inputs.map(input => {
+                    const userdata: Session_agent_JobMetadata & { workspaceId: string } = {
+                        agentId: agent.id,
+                        workspaceId,
+                        session_dynamic_variables: Object.fromEntries(input.variables.map(({ name, value }) => [name, value]),),
+                    }
+
+                    return {
+                        label: input.name,
+                        instructions: input.userPrompt,
+                        agentExpectations: input.successCriteria,
+                        userdata: JSON.stringify(userdata),
+                    }
+                }),
             },
         }),
         signal: AbortSignal.timeout(15_000),
@@ -59,7 +69,7 @@ export async function simulations_agent_livekit_getRunSummary(savedSimulationId:
     })
     if (!simulation) return { status: "error", message: "Simulation run not found." } as const
 
-    if (!token) return { status: "error", message: "LiveKit simulations are not configured." } as const
+    if (!runsUrl || !token) return { status: "error", message: "LiveKit simulations are not configured." } as const
 
     const runUrl = `${runsUrl}/${encodeURIComponent(simulationId)}`
     const requestOptions = {

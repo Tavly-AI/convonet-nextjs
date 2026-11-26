@@ -40,7 +40,8 @@ function checkForSimulationAgent(ctx: JobContext): string | undefined {
 
 
 export function resolveDynamicVariables(agent: RuntimeAgentConfig, ctx: JobContext): RuntimeAgentConfig {
-  const metadata = JSON.parse(ctx.job.metadata || "{}") as Session_agent_JobMetadata;
+  const simulation = ctx.simulationContext();
+  const metadata = (simulation ? simulation.userdata() : JSON.parse(ctx.job.metadata || "{}")) as Partial<Session_agent_JobMetadata>;
   const variables = metadata.session_dynamic_variables ?? {};
 
   function replaceVariables(value: unknown): unknown {

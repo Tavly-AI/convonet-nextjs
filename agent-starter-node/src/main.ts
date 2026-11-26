@@ -17,6 +17,7 @@ import { registerCallSettingsDetectVoicemail } from './agent-config/call-setting
 import { registerCallSettingsUserDtmf } from './agent-config/call-settings/call-settings-user-dtmf.ts';
 import { registerCallSettingsEndCallOnSilence } from './agent-config/call-settings/call-settings-end-call-on-silence.ts';
 import { PER_SESSION_TEST_TYPE } from '../../app/agents/_components/main/agent-session-tertiary-server.ts'
+import { VOICE_RUNTIME_AGENT_NAME } from '../../lib/constants.ts'
 
 dotenv.config({ path: '.env.local' });
 
@@ -53,7 +54,7 @@ export default defineAgent({
 cli.runApp(
   new ServerOptions({
     agent: fileURLToPath(import.meta.url),
-    agentName: 'my-agent-123123',
+    agentName: VOICE_RUNTIME_AGENT_NAME,
   }),
 );
 

@@ -45,7 +45,7 @@ export async function POST(request: Request) {
         const caseFilter = { agentId: agent.id, agent: { workspaceId: agent.workspaceId } }
         const savedCases = ids.length ? await prisma.agentSimulation.findMany({
             where: { ...caseFilter, id: { in: ids } },
-            select: { id: true, name: true, userPrompt: true, successCriteria: true },
+            select: { id: true, name: true, userPrompt: true, successCriteria: true, variables: true },
         }) : []
 
         const casesById = new Map(savedCases.map(testCase => [testCase.id, testCase]))

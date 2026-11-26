@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea"
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { KeyValueEditor, type KeyValue } from "@/app/agents/_components/shared/key-value-editor"
 import { LLMModelDropdown } from "@/app/agents/_components/main/agent-session-model"
 import { getModel } from "@/app/agents/_lib/session-storage/agent-session"
 import type { LlmModel } from "@/app/agents/_components/main/agent-session-model-server"
@@ -303,7 +304,8 @@ type SimulationDialogProps = {
 
 function SimulationDialog({ agentId, open, onOpenChange, editingCase, onSave }: SimulationDialogProps) {
     const [isSaving, setIsSaving] = useState(false)
-    const [variables, setVariables] = useState<TestCase["variables"]>(editingCase?.variables ?? [])
+    const [variables, setVariables] = useState<KeyValue[]>(() => editingCase?.variables.map(({ name, value }) => ({ key: name, value })) ?? [],)
+
     const [model, setModel] = useState<LlmModel>(() => editingCase?.model ?? getModel())
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -315,7 +317,7 @@ function SimulationDialog({ agentId, open, onOpenChange, editingCase, onSave }: 
             name: String(data.get("name") ?? "").trim(),
             userPrompt: String(data.get("userPrompt") ?? "").trim(),
             successCriteria: String(data.get("successCriteria") ?? "").trim(),
-            variables: variables.filter(item => item.name.trim()),
+            variables: variables.map(({ key, value }) => ({ name: key.trim(), value })).filter(({ name }) => name !== ""),
             model,
         }
 
@@ -355,12 +357,15 @@ function SimulationDialog({ agentId, open, onOpenChange, editingCase, onSave }: 
                                 placeholder="What should the agent accomplish?" className="min-h-28 resize-none" required />
                         </SimulationField>
 
-                        <SimulationVariables variables={variables} onChange={setVariables} />
-
-                        <div className="flex items-center justify-between">
-                            <Label>LLM Model</Label>
-                            <LLMModelDropdown value={model} onValueChange={setModel} className="w-44" />
-                        </div>
+                        <fieldset className="min-w-0" disabled={isSaving}>
+                            <legend className="mb-3 text-sm font-medium">Dynamic Variables</legend>
+                            <KeyValueEditor
+                                value={variables}
+                                onChange={setVariables}
+                                keyPlaceholder="Variable name"
+                                valuePlaceholder="Test value"
+                            />
+                        </fieldset>
                     </div>
 
                     <DialogFooter className="shrink-0 border-t px-6 py-4">
@@ -370,39 +375,6 @@ function SimulationDialog({ agentId, open, onOpenChange, editingCase, onSave }: 
                 </form>
             </DialogContent>
         </Dialog>
-    )
-}
-
-function SimulationVariables({ variables, onChange }: {
-    variables: TestCase["variables"]
-    onChange: (variables: TestCase["variables"]) => void
-}) {
-    function update(index: number, field: "name" | "value", value: string) {
-        onChange(variables.map((item, i) => i === index ? { ...item, [field]: value } : item))
-    }
-
-    function remove(index: number) {
-        onChange(variables.filter((_, i) => i !== index))
-    }
-
-    return (
-        <div className="space-y-3">
-            <h3 className="text-sm font-medium">Dynamic Variables</h3>
-
-            {variables.map((variable, index) => (
-                <div key={index} className="flex items-center gap-2">
-                    <Input placeholder="Variable name" value={variable.name} onChange={e => update(index, "name", e.target.value)} />
-                    <Input placeholder="Value" value={variable.value} onChange={e => update(index, "value", e.target.value)} />
-                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
-                        <Trash2 className="size-4" />
-                    </Button>
-                </div>
-            ))}
-
-            <Button type="button" variant="outline" size="sm" onClick={() => onChange([...variables, { name: "", value: "" }])}>
-                <Plus className="size-4" /> Add variable
-            </Button>
-        </div>
     )
 }
 

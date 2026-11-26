@@ -152,7 +152,7 @@ function getAgentIdFromJob(ctx) {
   }
   return metadata.agentId;
 }
-async function getAgentConfig(agentId) {
+async function getAgentConfig(agentId, ctx) {
   const baseUrl = process.env.NEXTJS_APP_URL ?? "http://localhost:3000";
   const response = await fetch(`${baseUrl}/api/agent/list-config?agentId=${encodeURIComponent(agentId)}`);
   if (!response.ok) {
@@ -160,7 +160,7 @@ async function getAgentConfig(agentId) {
     throw new Error(`Failed to fetch agent config (${response.status}): ${body}`);
   }
   const agent = await response.json();
-  return agent;
+  return ctx ? resolveDynamicVariables(agent, ctx) : agent;
 }
 function checkForSimulationAgent(ctx) {
   const simulation = ctx.simulationContext();
@@ -170,6 +170,27 @@ function checkForSimulationAgent(ctx) {
     throw new Error("agentId is missing from simulation userdata");
   }
   return agentId.trim();
+}
+function resolveDynamicVariables(agent, ctx) {
+  const simulation = ctx.simulationContext();
+  const metadata = simulation ? simulation.userdata() : JSON.parse(ctx.job.metadata || "{}");
+  const variables = metadata.session_dynamic_variables ?? {};
+  function replaceVariables(value) {
+    if (typeof value === "string") {
+      return value.replace(/\{\{([^{}]+)\}\}/g, (placeholder, key) => {
+        const name = key.trim();
+        return Object.hasOwn(variables, name) ? variables[name] ?? placeholder : placeholder;
+      });
+    }
+    if (Array.isArray(value)) {
+      return value.map(replaceVariables);
+    }
+    if (value !== null && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceVariables(item)]));
+    }
+    return value;
+  }
+  return replaceVariables(agent);
 }
 
 // src/agent-config/general-tools/agent-swap.ts
@@ -14380,12 +14401,20 @@ function registerCallSettingsEndCallOnSilence(ctx, session, { channel, config })
   onStateChanged();
 }
 
+// ../lib/constants.ts
+import { z as z6 } from "zod";
+var VOICE_RUNTIME_AGENT_NAME = "my-agent-123123";
+var INTERNATION_PHONE_NUMBER_SCHEMA = z6.string().trim().regex(
+  /^\+[1-9]\d{1,14}$/,
+  "Use + followed by the country code and phone number (up to 15 digits), e.g. +919876543210."
+);
+
 // src/main.ts
 dotenv.config({ path: ".env.local" });
 var main_default = defineAgent({
   entry: async (ctx) => {
     const agentId = getAgentIdFromJob(ctx);
-    const agentConfig = await getAgentConfig(agentId);
+    const agentConfig = await getAgentConfig(agentId, ctx);
     provisionForOverRideAgentChannelType(agentConfig, ctx.job.room?.name);
     const { llm: llm3, stt, tts } = await createVoiceStack(agentId, agentConfig);
     const agent = await createRuntimeAgent(agentId, agentConfig);
@@ -14408,7 +14437,7 @@ var main_default = defineAgent({
 cli.runApp(
   new ServerOptions({
     agent: fileURLToPath(import.meta.url),
-    agentName: "my-agent-123123"
+    agentName: VOICE_RUNTIME_AGENT_NAME
   })
 );
 async function createRuntimeAgent(agentId, agentConfig) {
