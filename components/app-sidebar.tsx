@@ -217,17 +217,17 @@ const data2 = {
     },
     {
       name: "Reliability",
-      url: "/settings/reliability",
+      url: "/dashboard/settings/reliability",
       icon: <ShieldCheckIcon />,
     },
     {
       name: "API Keys",
-      url: "/settings/api-keys",
+      url: "/dashboard/settings/api-keys",
       icon: <KeyRoundIcon />,
     },
     {
       name: "Webhooks",
-      url: "/settings/webhooks",
+      url: "/dashboard/settings/webhooks",
       icon: <BoxIcon />,
     },
     {

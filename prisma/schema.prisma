@@ -32,6 +32,7 @@ model Workspace {
   concurrencyBillingStartedAt DateTime?
   customVoices  Json?
   users         User[]
+  apiKeys       ApiKey[]
   analyticsDashboards AnalyticsDashboard[]
   agents        Agent[]
   agentVersions AgentVersion[]
@@ -47,6 +48,34 @@ model Workspace {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model ApiKey {
+  id          String     @id @default(cuid())
+  workspaceId String
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  name        String
+  type        ApiKeyType
+  key         String     @unique
+  preview     String
+
+  // Private key settings
+  permissions     Json?
+
+  // Public key settings
+  domains         String[]   @default([])
+  recaptcha       Boolean    @default(false)
+  fraudProtection Boolean    @default(false)
+
+  createdAt   DateTime   @default(now())
+
+  @@index([workspaceId])
+}
+
+enum ApiKeyType {
+  PUBLIC
+  PRIVATE
 }
 
 model AnalyticsDashboard {
