@@ -1,0 +1,49 @@
+{
+  "event": "call_started",
+  "call": {
+    "call_id": "call_39cf4b0588626e8f2c4ec19430a",
+    "call_type": "web_call",
+    "agent_id": "agent_e8093538442ba11ad36d173614",
+    "agent_version": 0,
+    "agent_name": "Single-Prompt Agent1",
+    "retell_llm_dynamic_variables": {
+      "user_name": "123123",
+      "sd": "asd",
+      "asd": "ada",
+      "ask": "asdas"
+    },
+    "call_status": "ongoing",
+    "start_timestamp": 1795679113413,
+    "latency": {},
+    "call_cost": {
+      "product_costs": [],
+      "total_duration_unit_price": 0,
+      "total_duration_seconds": 0,
+      "combined_cost": 0
+    },
+    "data_storage_setting": "everything_except_pii",
+    "opt_in_signed_url": true,
+    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnQiLCJleHAiOjE3OTU2ODY5MTEsIm5iZiI6MTc5NTY3OTExMSwiaWF0IjoxNzk1Njc5MTExLCJpZGVudGl0eSI6ImNsaWVudCIsInZpZGVvIjp7InJvb21Kb2luIjp0cnVlLCJjYW5QdWJsaXNoIjp0cnVlLCJjYW5TdWJzY3JpYmUiOnRydWV9LCJjYWxsX2lkIjoiY2FsbF8zOWNmNGIwNTg4NjI2ZThmMmM0ZWMxOTQzMGEiLCJpbnN0IjoiaS0wMzc4NzY3MjI0YTY0NjA3YiJ9.Yf9gIeEq4crEu2_nSRESTCej39HuFmmoIXgJBda88K0",
+    "transport": "gateway",
+    "gateway_ip": "3.42.144.14",
+    "ice_servers": [
+      {
+        "urls": "turn:turn.retellai.com:3478?transport=udp",
+        "username": "1795686913:call_39cf4b0588626e8f2c4ec19430a",
+        "credential": "4M1h2yTJovjnCtVcb690OTRBNzI="
+      },
+      {
+        "urls": "turns:turn.retellai.com:443",
+        "username": "1795686913:call_39cf4b0588626e8f2c4ec19430a",
+        "credential": "4M1h2yTJovjnCtVcb690OTRBNzI="
+      },
+      {
+        "urls": "stun:stun.l.google.com:19302"
+      },
+      {
+        "urls": "stun:stun.cloudflare.com:3478"
+      }
+    ]
+  },
+  "event_timestamp": 1795679113413
+}

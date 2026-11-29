@@ -1,0 +1,19 @@
+{
+  "event": "chat_started",
+  "chat": {
+    "chat_id": "chat_0ec6320d956a26a3c92756f518b",
+    "chat_type": "api_chat",
+    "agent_id": "agent_bc308ebc06271f069e39a27a12",
+    "agent_version": 0,
+    "agent_name": "Single-Prompt Agent",
+    "chat_status": "ongoing",
+    "is_escalated": false,
+    "start_timestamp": 1795760347591,
+    "chat_cost": {
+      "product_costs": [],
+      "combined_cost": 0
+    },
+    "data_storage_setting": "everything"
+  },
+  "event_timestamp": 1795760347728
+}

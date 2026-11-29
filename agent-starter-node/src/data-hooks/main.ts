@@ -1,14 +1,16 @@
 import type { JobContext, SessionReport } from '@livekit/agents';
 import { voice } from '@livekit/agents';
 import type { CallRecordDatabaseData } from '../../../app/api/livekit/sessionReport/types.ts';
+import type { RuntimeAgentConfig } from "../ingestion/get-agent-config";
+import { webhook_global_level_webhooks_call_ended_action, webhook_global_level_webhooks_chat_ended_action } from '../webhooks/agent-and-global-webhook-handler.ts';
 
 type SessionDataHooksOptions = {
     ctx: JobContext;
     session: voice.AgentSession;
-    agentId: string;
+    agentConfig: RuntimeAgentConfig;
 };
 
-export function registerSessionDataHooks({ ctx, session, agentId }: SessionDataHooksOptions) {
+export function registerSessionDataHooks({ ctx, session, agentConfig }: SessionDataHooksOptions) {
 
     // get values before shutdown-init
     const callType = deriveCallType(ctx);
@@ -18,9 +20,14 @@ export function registerSessionDataHooks({ ctx, session, agentId }: SessionDataH
     ctx.addShutdownCallback(async () => {
         try {
             const report: SessionReport = ctx.makeSessionReport(session);
+            if (agentConfig.channel === 'chat') {
+                await webhook_global_level_webhooks_chat_ended_action(report, agentConfig.id, agentConfig);
+            } else {
+                await webhook_global_level_webhooks_call_ended_action({ report, agentId: agentConfig.id, agentConfig, callType, fromNumber, toNumber });
+            }
             const reportJson = voice.sessionReportToJSON(report);
 
-            await sendSessionReport(reportJson, agentId, ctx, callType, fromNumber, toNumber);
+            await sendSessionReport(reportJson, agentConfig.id, ctx, callType, fromNumber, toNumber);
         } catch (error) {
             console.error('Failed to send LiveKit session report to Next.js', error);
         }
@@ -49,7 +56,7 @@ async function sendSessionReport(report: Record<string, unknown>, agentId: strin
 
 // derivations
 
-function deriveCallType(ctx: JobContext): CallRecordDatabaseData["call_type"] {
+export function deriveCallType(ctx: JobContext): NonNullable<CallRecordDatabaseData["call_type"]> {
     const participant = [...ctx.room.remoteParticipants.values()].find((p) => p.attributes["sip.callID"] !== undefined);
 
     if (!participant) { return "webrtc"; }

@@ -18,6 +18,10 @@ import { registerCallSettingsUserDtmf } from './agent-config/call-settings/call-
 import { registerCallSettingsEndCallOnSilence } from './agent-config/call-settings/call-settings-end-call-on-silence.ts';
 import { PER_SESSION_TEST_TYPE } from '../../app/agents/_components/main/agent-session-tertiary-server.ts'
 import { VOICE_RUNTIME_AGENT_NAME } from '../../lib/constants.ts'
+import {
+  webhook_global_level_webhooks_call_started_action,
+  webhook_global_level_webhooks_chat_started_action,
+} from './webhooks/agent-and-global-webhook-handler.ts';
 
 dotenv.config({ path: '.env.local' });
 
@@ -46,7 +50,9 @@ export default defineAgent({
     }
 
     await ctx.connect();
-    registerSessionDataHooks({ ctx, session, agentId });
+    void webhook_global_level_webhooks_call_started_action(ctx, agentId, agentConfig);
+    void webhook_global_level_webhooks_chat_started_action(ctx, agentId, agentConfig);
+    registerSessionDataHooks({ ctx, session, agentConfig });
     await resolveAmbientSound(ctx, session, agentConfig);
   },
 });

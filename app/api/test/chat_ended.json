@@ -1,0 +1,96 @@
+{
+  "event": "chat_ended",
+  "chat": {
+    "chat_id": "chat_0ec6320d956a26a3c92756f518b",
+    "chat_type": "api_chat",
+    "agent_id": "agent_bc308ebc06271f069e39a27a12",
+    "agent_version": 0,
+    "agent_name": "Single-Prompt Agent",
+    "collected_dynamic_variables": {},
+    "scrubbed_collected_dynamic_variables": {},
+    "chat_status": "ended",
+    "is_escalated": false,
+    "start_timestamp": 1795760347591,
+    "end_timestamp": 1795760375438,
+    "transcript": "Agent: \nUser: hi how are you doing\nAgent: I’m doing well, thanks! How are you?\nUser: all well bro\nAgent: Glad to hear it, bro. What’s on your mind?\nUser: end call\nAgent: Take care, bro.",
+    "message_with_tool_calls": [
+      {
+        "message_id": "message_2e6d657d01bd7f67a1a83c85",
+        "role": "agent",
+        "created_timestamp": 1795760348283,
+        "content": ""
+      },
+      {
+        "message_id": "message_a524c942d909979395591854",
+        "role": "user",
+        "created_timestamp": 1795760358513,
+        "content": "hi how are you doing"
+      },
+      {
+        "message_id": "message_a462cfa89b22ad57105c8af9",
+        "role": "agent",
+        "created_timestamp": 1795760359247,
+        "content": "I’m doing well, thanks! How are you?",
+        "metadata": {
+          "response_id": 1
+        }
+      },
+      {
+        "message_id": "message_075e05a1158f3cbfe4f3e4a9",
+        "role": "user",
+        "created_timestamp": 1795760364660,
+        "content": "all well bro"
+      },
+      {
+        "message_id": "message_36cddd544022c3fcb16942eb",
+        "role": "agent",
+        "created_timestamp": 1795760365338,
+        "content": "Glad to hear it, bro. What’s on your mind?",
+        "metadata": {
+          "response_id": 2
+        }
+      },
+      {
+        "message_id": "message_118c187aa5fcd7c6ef12f075",
+        "role": "user",
+        "created_timestamp": 1795760374682,
+        "content": "end call"
+      },
+      {
+        "message_id": "message_a698ab89b980d482fa622674",
+        "role": "agent",
+        "created_timestamp": 1795760375287,
+        "content": "Take care, bro.",
+        "metadata": {
+          "response_id": 3
+        }
+      },
+      {
+        "message_id": "message_b7c125b8f328b5391e61a66a",
+        "role": "tool_call_invocation",
+        "created_timestamp": 1795760375288,
+        "tool_call_id": "call_93ff3631084653a1bf4f9b5544f8cfed",
+        "name": "end_call",
+        "arguments": "{\"execution_message\":\"Take care, bro.\"}",
+        "type": "end_call"
+      }
+    ],
+    "chat_cost": {
+      "combined_cost": 4.4,
+      "product_costs": [
+        {
+          "cost": 4,
+          "product": "gpt_6_sol_text_testing",
+          "unit_price": 2
+        },
+        {
+          "cost": 0.4,
+          "product": "guardrail_text",
+          "unit_price": 0.2
+        }
+      ]
+    },
+    "data_storage_setting": "everything"
+  },
+  "event_timestamp": 1795760375438
+}

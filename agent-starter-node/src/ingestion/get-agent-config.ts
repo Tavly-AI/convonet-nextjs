@@ -3,7 +3,7 @@ import type { AgentSessionAgent } from "../../../app/agents/_lib/session-storage
 
 import type { Session_agent_JobMetadata } from "../../../app/agents/_lib/session-storage/session_agent_job_metadata.ts";
 
-export type RuntimeAgentConfig = Pick<AgentSessionAgent, "channel" | "config" | "llmConfig">
+export type RuntimeAgentConfig = Pick<AgentSessionAgent, "channel" | "config" | "llmConfig" | "name"> & { id: NonNullable<AgentSessionAgent["id"]> }
 
 export function getAgentIdFromJob(ctx: JobContext): string {
   const simulationAgentId = checkForSimulationAgent(ctx);

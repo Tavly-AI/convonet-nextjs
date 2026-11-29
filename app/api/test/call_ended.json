@@ -1,0 +1,2414 @@
+{
+  "event": "call_ended",
+  "call": {
+    "call_id": "call_39cf4b0588626e8f2c4ec19430a",
+    "call_type": "web_call",
+    "agent_id": "agent_e8093538442ba11ad36d173614",
+    "agent_version": 0,
+    "agent_name": "Single-Prompt Agent1",
+    "retell_llm_dynamic_variables": {
+      "user_name": "123123",
+      "sd": "asd",
+      "asd": "ada",
+      "ask": "asdas"
+    },
+    "scrubbed_retell_llm_dynamic_variables": {
+      "user_name": "123123",
+      "sd": "asd",
+      "asd": "ada",
+      "ask": "asdas"
+    },
+    "call_status": "ended",
+    "start_timestamp": 1795679113413,
+    "end_timestamp": 1795679173415,
+    "duration_ms": 60002,
+    "transcript": "Agent: Certainly! Here’s a professional way to announce that the call is initiated and connected:\n\n---\n\n\"Hello, this is [Your Name] from [Your Company/Department]. The call is now connected. How may I assist you today?\"\n\n---\n\nIf you want a more casual version:\n\n---\n\n\"Hi, this is [Your Name]. We’re now connected—how can I help you?\"\n\n---\n\nLet me know if you need a version tailored for a specific context (customer service, sales, internal meeting, etc.)!\nUser: Hello. Hello. \nAgent: Hello! How can I help you today?\nUser: Call search HubSpot contact. \nAgent: Could you please provide the phone number you’d like me to use to search for the HubSpot contact?\nUser: Seven eight nine. \nAgent: I wasn't able to find a HubSpot contact with the phone number \"789.\" Could you please confirm the full phone number or provide additional details to help \n",
+    "transcript_object": [
+      {
+        "role": "agent",
+        "content": "Certainly! Here’s a professional way to announce that the call is initiated and connected:\n\n---\n\n\"Hello, this is [Your Name] from [Your Company/Department]. The call is now connected. How may I assist you today?\"\n\n---\n\nIf you want a more casual version:\n\n---\n\n\"Hi, this is [Your Name]. We’re now connected—how can I help you?\"\n\n---\n\nLet me know if you need a version tailored for a specific context (customer service, sales, internal meeting, etc.)!",
+        "words": [
+          {
+            "word": "Certainly!",
+            "start": 0.843616943359375,
+            "end": 1.643
+          },
+          {
+            "word": " Here’s ",
+            "start": 1.847113525390625,
+            "end": 2.043
+          },
+          {
+            "word": "a ",
+            "start": 2.123,
+            "end": 2.123
+          },
+          {
+            "word": "professional ",
+            "start": 2.123,
+            "end": 2.683
+          },
+          {
+            "word": "way ",
+            "start": 2.683,
+            "end": 2.843
+          },
+          {
+            "word": "to ",
+            "start": 2.843,
+            "end": 3.003
+          },
+          {
+            "word": "announce ",
+            "start": 3.003,
+            "end": 3.323
+          },
+          {
+            "word": "that ",
+            "start": 3.403,
+            "end": 3.403
+          },
+          {
+            "word": "the ",
+            "start": 3.403,
+            "end": 3.563
+          },
+          {
+            "word": "call ",
+            "start": 3.563,
+            "end": 3.803
+          },
+          {
+            "word": "is ",
+            "start": 3.803,
+            "end": 3.963
+          },
+          {
+            "word": "initiated ",
+            "start": 3.963,
+            "end": 4.603
+          },
+          {
+            "word": "and ",
+            "start": 4.60303955078125,
+            "end": 4.843
+          },
+          {
+            "word": "connected:\n",
+            "start": 4.843,
+            "end": 5.163
+          },
+          {
+            "word": "\n---\n",
+            "start": 5.163,
+            "end": 5.483
+          },
+          {
+            "word": "\n\"Hello, ",
+            "start": 5.79708447265625,
+            "end": 6.283
+          },
+          {
+            "word": "this ",
+            "start": 6.3898369140625,
+            "end": 6.603
+          },
+          {
+            "word": "is ",
+            "start": 6.603,
+            "end": 6.683
+          },
+          {
+            "word": "[Your Name] ",
+            "start": 6.683,
+            "end": 7.243
+          },
+          {
+            "word": "from ",
+            "start": 7.38393408203125,
+            "end": 7.563
+          },
+          {
+            "word": "[Your Company/Department]",
+            "start": 7.563,
+            "end": 7.803
+          },
+          {
+            "word": ".",
+            "start": 7.803,
+            "end": 7.883
+          },
+          {
+            "word": " The ",
+            "start": 7.88300048828125,
+            "end": 8.123
+          },
+          {
+            "word": "call ",
+            "start": 8.123,
+            "end": 8.763
+          },
+          {
+            "word": "is ",
+            "start": 9.036237060546876,
+            "end": 9.163
+          },
+          {
+            "word": "now ",
+            "start": 9.163,
+            "end": 9.323
+          },
+          {
+            "word": "connected.",
+            "start": 9.323,
+            "end": 9.483
+          },
+          {
+            "word": " How ",
+            "start": 9.483,
+            "end": 9.803
+          },
+          {
+            "word": "may ",
+            "start": 9.803,
+            "end": 9.883
+          },
+          {
+            "word": "I ",
+            "start": 9.883,
+            "end": 10.123
+          },
+          {
+            "word": "assist ",
+            "start": 10.123,
+            "end": 10.363
+          },
+          {
+            "word": "you ",
+            "start": 10.7079208984375,
+            "end": 10.843
+          },
+          {
+            "word": "today?\"\n",
+            "start": 10.843,
+            "end": 11.003
+          },
+          {
+            "word": "\n---\n",
+            "start": 11.003,
+            "end": 11.163
+          },
+          {
+            "word": "\nIf ",
+            "start": 11.243,
+            "end": 11.243
+          },
+          {
+            "word": "you ",
+            "start": 11.243,
+            "end": 11.403
+          },
+          {
+            "word": "want ",
+            "start": 11.403,
+            "end": 11.883
+          },
+          {
+            "word": "a ",
+            "start": 11.883,
+            "end": 12.243
+          },
+          {
+            "word": "more ",
+            "start": 12.243,
+            "end": 12.603
+          },
+          {
+            "word": "casual ",
+            "start": 12.85602490234375,
+            "end": 13.403
+          },
+          {
+            "word": "version:\n",
+            "start": 13.500569091796875,
+            "end": 13.723
+          },
+          {
+            "word": "\n---\n",
+            "start": 13.723,
+            "end": 14.283
+          },
+          {
+            "word": "\n\"Hi, ",
+            "start": 14.51401611328125,
+            "end": 14.683
+          },
+          {
+            "word": "this ",
+            "start": 14.683,
+            "end": 14.843
+          },
+          {
+            "word": "is ",
+            "start": 14.843,
+            "end": 15.803
+          },
+          {
+            "word": "[Your Name]",
+            "start": 15.803,
+            "end": 15.963
+          },
+          {
+            "word": ".",
+            "start": 15.963,
+            "end": 16.043
+          },
+          {
+            "word": " We’re ",
+            "start": 16.043,
+            "end": 16.203
+          },
+          {
+            "word": "now ",
+            "start": 16.203,
+            "end": 16.363
+          },
+          {
+            "word": "connected—how ",
+            "start": 16.363,
+            "end": 16.523
+          },
+          {
+            "word": "can ",
+            "start": 17.06925,
+            "end": 17.243
+          },
+          {
+            "word": "I ",
+            "start": 17.243,
+            "end": 17.323
+          },
+          {
+            "word": "help ",
+            "start": 17.323,
+            "end": 17.483
+          },
+          {
+            "word": "you?\"\n",
+            "start": 17.563,
+            "end": 17.563
+          },
+          {
+            "word": "\n---\n",
+            "start": 17.563,
+            "end": 17.643
+          },
+          {
+            "word": "\nLet ",
+            "start": 17.643,
+            "end": 17.803
+          },
+          {
+            "word": "me ",
+            "start": 17.803,
+            "end": 17.883
+          },
+          {
+            "word": "know ",
+            "start": 17.883,
+            "end": 18.363
+          },
+          {
+            "word": "if ",
+            "start": 18.363,
+            "end": 18.843
+          },
+          {
+            "word": "you ",
+            "start": 18.923,
+            "end": 18.923
+          },
+          {
+            "word": "need ",
+            "start": 18.923,
+            "end": 19.003
+          },
+          {
+            "word": "a ",
+            "start": 19.003,
+            "end": 19.483
+          },
+          {
+            "word": "version ",
+            "start": 19.483,
+            "end": 20.443
+          },
+          {
+            "word": "tailored ",
+            "start": 20.443,
+            "end": 20.843
+          },
+          {
+            "word": "for ",
+            "start": 20.843,
+            "end": 21.723
+          },
+          {
+            "word": "a ",
+            "start": 21.809343994140626,
+            "end": 22.683
+          },
+          {
+            "word": "specific ",
+            "start": 22.842958984375,
+            "end": 23.323
+          },
+          {
+            "word": "context ",
+            "start": 23.323,
+            "end": 23.883
+          },
+          {
+            "word": "(customer ",
+            "start": 24.01289208984375,
+            "end": 24.523
+          },
+          {
+            "word": "service, ",
+            "start": 24.523,
+            "end": 24.523
+          },
+          {
+            "word": "sales, ",
+            "start": 24.523,
+            "end": 24.523
+          },
+          {
+            "word": "internal ",
+            "start": 24.523,
+            "end": 24.523
+          },
+          {
+            "word": "meeting, ",
+            "start": 24.523,
+            "end": 24.523
+          },
+          {
+            "word": "etc.)!",
+            "start": 24.523,
+            "end": 24.523
+          }
+        ],
+        "metadata": {
+          "response_id": 0
+        }
+      },
+      {
+        "role": "user",
+        "content": "Hello. Hello. ",
+        "words": [
+          {
+            "word": "Hello. ",
+            "start": 29.019,
+            "end": 29.418999999999997
+          },
+          {
+            "word": "Hello. ",
+            "start": 29.418999999999997,
+            "end": 29.659
+          }
+        ]
+      },
+      {
+        "role": "agent",
+        "content": "Hello! How can I help you today?",
+        "words": [
+          {
+            "word": "Hello!",
+            "start": 31.15809912109375,
+            "end": 31.798
+          },
+          {
+            "word": " How ",
+            "start": 31.8787275390625,
+            "end": 32.038
+          },
+          {
+            "word": "can ",
+            "start": 32.038,
+            "end": 32.118
+          },
+          {
+            "word": "I ",
+            "start": 32.118,
+            "end": 32.198
+          },
+          {
+            "word": "help ",
+            "start": 32.198,
+            "end": 32.438
+          },
+          {
+            "word": "you ",
+            "start": 32.438,
+            "end": 32.518
+          },
+          {
+            "word": "today?",
+            "start": 32.518,
+            "end": 32.918
+          }
+        ],
+        "metadata": {
+          "response_id": 1
+        }
+      },
+      {
+        "role": "user",
+        "content": "Call search HubSpot contact. ",
+        "words": [
+          {
+            "word": "Call ",
+            "start": 39.129,
+            "end": 39.449
+          },
+          {
+            "word": "search ",
+            "start": 39.449,
+            "end": 40.089
+          },
+          {
+            "word": "HubSpot ",
+            "start": 40.089,
+            "end": 40.809
+          },
+          {
+            "word": "contact. ",
+            "start": 40.809,
+            "end": 41.449
+          }
+        ]
+      },
+      {
+        "role": "agent",
+        "content": "Could you please provide the phone number you’d like me to use to search for the HubSpot contact?",
+        "words": [
+          {
+            "word": "Could ",
+            "start": 42.83612573242188,
+            "end": 42.938
+          },
+          {
+            "word": "you ",
+            "start": 42.938,
+            "end": 43.098
+          },
+          {
+            "word": "please ",
+            "start": 43.098,
+            "end": 43.418
+          },
+          {
+            "word": "provide ",
+            "start": 43.418,
+            "end": 43.738
+          },
+          {
+            "word": "the ",
+            "start": 43.818,
+            "end": 43.818
+          },
+          {
+            "word": "phone ",
+            "start": 43.818,
+            "end": 44.058
+          },
+          {
+            "word": "number ",
+            "start": 44.058,
+            "end": 44.298
+          },
+          {
+            "word": "you’d ",
+            "start": 44.298,
+            "end": 44.458
+          },
+          {
+            "word": "like ",
+            "start": 44.458,
+            "end": 44.618
+          },
+          {
+            "word": "me ",
+            "start": 44.618,
+            "end": 44.698
+          },
+          {
+            "word": "to ",
+            "start": 44.778,
+            "end": 44.778
+          },
+          {
+            "word": "use ",
+            "start": 44.778,
+            "end": 45.178
+          },
+          {
+            "word": "to ",
+            "start": 45.178,
+            "end": 45.258
+          },
+          {
+            "word": "search ",
+            "start": 45.258,
+            "end": 45.578
+          },
+          {
+            "word": "for ",
+            "start": 45.658,
+            "end": 45.658
+          },
+          {
+            "word": "the ",
+            "start": 45.658,
+            "end": 45.738
+          },
+          {
+            "word": "HubSpot ",
+            "start": 45.738,
+            "end": 46.218
+          },
+          {
+            "word": "contact?",
+            "start": 46.218,
+            "end": 46.858
+          }
+        ],
+        "metadata": {
+          "response_id": 2
+        }
+      },
+      {
+        "role": "user",
+        "content": "Seven eight nine. ",
+        "words": [
+          {
+            "word": "Seven ",
+            "start": 46.729003,
+            "end": 47.129
+          },
+          {
+            "word": "eight ",
+            "start": 47.129,
+            "end": 47.369002
+          },
+          {
+            "word": "nine. ",
+            "start": 47.369002,
+            "end": 47.689001999999995
+          }
+        ]
+      },
+      {
+        "role": "agent",
+        "content": "I wasn't able to find a HubSpot contact with the phone number \"789.\" Could you please confirm the full phone number or provide additional details to help ",
+        "words": [
+          {
+            "word": "I ",
+            "start": 51.133,
+            "end": 51.213
+          },
+          {
+            "word": "wasn't ",
+            "start": 51.213,
+            "end": 51.533
+          },
+          {
+            "word": "able ",
+            "start": 51.533000244140624,
+            "end": 51.773
+          },
+          {
+            "word": "to ",
+            "start": 51.773,
+            "end": 51.853
+          },
+          {
+            "word": "find ",
+            "start": 51.853,
+            "end": 52.093
+          },
+          {
+            "word": "a ",
+            "start": 52.093,
+            "end": 52.173
+          },
+          {
+            "word": "HubSpot ",
+            "start": 52.173000244140624,
+            "end": 52.653
+          },
+          {
+            "word": "contact ",
+            "start": 52.653,
+            "end": 53.293
+          },
+          {
+            "word": "with ",
+            "start": 53.293,
+            "end": 53.373
+          },
+          {
+            "word": "the ",
+            "start": 53.453,
+            "end": 53.453
+          },
+          {
+            "word": "phone ",
+            "start": 53.453,
+            "end": 53.693
+          },
+          {
+            "word": "number ",
+            "start": 53.693,
+            "end": 54.173
+          },
+          {
+            "word": "\"789.\" ",
+            "start": 54.1730009765625,
+            "end": 55.773
+          },
+          {
+            "word": "Could ",
+            "start": 55.98458740234375,
+            "end": 56.093
+          },
+          {
+            "word": "you ",
+            "start": 56.093,
+            "end": 56.253
+          },
+          {
+            "word": "please ",
+            "start": 56.253,
+            "end": 56.493
+          },
+          {
+            "word": "confirm ",
+            "start": 56.493,
+            "end": 56.973
+          },
+          {
+            "word": "the ",
+            "start": 56.973,
+            "end": 57.053
+          },
+          {
+            "word": "full ",
+            "start": 57.053,
+            "end": 57.373
+          },
+          {
+            "word": "phone ",
+            "start": 57.373,
+            "end": 57.613
+          },
+          {
+            "word": "number ",
+            "start": 57.613,
+            "end": 58.093
+          },
+          {
+            "word": "or ",
+            "start": 58.093007568359376,
+            "end": 58.333
+          },
+          {
+            "word": "provide ",
+            "start": 58.33300024414063,
+            "end": 58.653
+          },
+          {
+            "word": "additional ",
+            "start": 58.653,
+            "end": 59.133
+          },
+          {
+            "word": "details ",
+            "start": 59.133,
+            "end": 59.613
+          },
+          {
+            "word": "to ",
+            "start": 59.613,
+            "end": 59.773
+          },
+          {
+            "word": "help ",
+            "start": 59.773,
+            "end": 59.933
+          }
+        ],
+        "metadata": {
+          "response_id": 3
+        }
+      }
+    ],
+    "transcript_with_tool_calls": [
+      {
+        "role": "agent",
+        "content": "Certainly! Here’s a professional way to announce that the call is initiated and connected:\n\n---\n\n\"Hello, this is [Your Name] from [Your Company/Department]. The call is now connected. How may I assist you today?\"\n\n---\n\nIf you want a more casual version:\n\n---\n\n\"Hi, this is [Your Name]. We’re now connected—how can I help you?\"\n\n---\n\nLet me know if you need a version tailored for a specific context (customer service, sales, internal meeting, etc.)!",
+        "words": [
+          {
+            "word": "Certainly!",
+            "start": 0.843616943359375,
+            "end": 1.643
+          },
+          {
+            "word": " Here’s ",
+            "start": 1.847113525390625,
+            "end": 2.043
+          },
+          {
+            "word": "a ",
+            "start": 2.123,
+            "end": 2.123
+          },
+          {
+            "word": "professional ",
+            "start": 2.123,
+            "end": 2.683
+          },
+          {
+            "word": "way ",
+            "start": 2.683,
+            "end": 2.843
+          },
+          {
+            "word": "to ",
+            "start": 2.843,
+            "end": 3.003
+          },
+          {
+            "word": "announce ",
+            "start": 3.003,
+            "end": 3.323
+          },
+          {
+            "word": "that ",
+            "start": 3.403,
+            "end": 3.403
+          },
+          {
+            "word": "the ",
+            "start": 3.403,
+            "end": 3.563
+          },
+          {
+            "word": "call ",
+            "start": 3.563,
+            "end": 3.803
+          },
+          {
+            "word": "is ",
+            "start": 3.803,
+            "end": 3.963
+          },
+          {
+            "word": "initiated ",
+            "start": 3.963,
+            "end": 4.603
+          },
+          {
+            "word": "and ",
+            "start": 4.60303955078125,
+            "end": 4.843
+          },
+          {
+            "word": "connected:\n",
+            "start": 4.843,
+            "end": 5.163
+          },
+          {
+            "word": "\n---\n",
+            "start": 5.163,
+            "end": 5.483
+          },
+          {
+            "word": "\n\"Hello, ",
+            "start": 5.79708447265625,
+            "end": 6.283
+          },
+          {
+            "word": "this ",
+            "start": 6.3898369140625,
+            "end": 6.603
+          },
+          {
+            "word": "is ",
+            "start": 6.603,
+            "end": 6.683
+          },
+          {
+            "word": "[Your Name] ",
+            "start": 6.683,
+            "end": 7.243
+          },
+          {
+            "word": "from ",
+            "start": 7.38393408203125,
+            "end": 7.563
+          },
+          {
+            "word": "[Your Company/Department]",
+            "start": 7.563,
+            "end": 7.803
+          },
+          {
+            "word": ".",
+            "start": 7.803,
+            "end": 7.883
+          },
+          {
+            "word": " The ",
+            "start": 7.88300048828125,
+            "end": 8.123
+          },
+          {
+            "word": "call ",
+            "start": 8.123,
+            "end": 8.763
+          },
+          {
+            "word": "is ",
+            "start": 9.036237060546876,
+            "end": 9.163
+          },
+          {
+            "word": "now ",
+            "start": 9.163,
+            "end": 9.323
+          },
+          {
+            "word": "connected.",
+            "start": 9.323,
+            "end": 9.483
+          },
+          {
+            "word": " How ",
+            "start": 9.483,
+            "end": 9.803
+          },
+          {
+            "word": "may ",
+            "start": 9.803,
+            "end": 9.883
+          },
+          {
+            "word": "I ",
+            "start": 9.883,
+            "end": 10.123
+          },
+          {
+            "word": "assist ",
+            "start": 10.123,
+            "end": 10.363
+          },
+          {
+            "word": "you ",
+            "start": 10.7079208984375,
+            "end": 10.843
+          },
+          {
+            "word": "today?\"\n",
+            "start": 10.843,
+            "end": 11.003
+          },
+          {
+            "word": "\n---\n",
+            "start": 11.003,
+            "end": 11.163
+          },
+          {
+            "word": "\nIf ",
+            "start": 11.243,
+            "end": 11.243
+          },
+          {
+            "word": "you ",
+            "start": 11.243,
+            "end": 11.403
+          },
+          {
+            "word": "want ",
+            "start": 11.403,
+            "end": 11.883
+          },
+          {
+            "word": "a ",
+            "start": 11.883,
+            "end": 12.243
+          },
+          {
+            "word": "more ",
+            "start": 12.243,
+            "end": 12.603
+          },
+          {
+            "word": "casual ",
+            "start": 12.85602490234375,
+            "end": 13.403
+          },
+          {
+            "word": "version:\n",
+            "start": 13.500569091796875,
+            "end": 13.723
+          },
+          {
+            "word": "\n---\n",
+            "start": 13.723,
+            "end": 14.283
+          },
+          {
+            "word": "\n\"Hi, ",
+            "start": 14.51401611328125,
+            "end": 14.683
+          },
+          {
+            "word": "this ",
+            "start": 14.683,
+            "end": 14.843
+          },
+          {
+            "word": "is ",
+            "start": 14.843,
+            "end": 15.803
+          },
+          {
+            "word": "[Your Name]",
+            "start": 15.803,
+            "end": 15.963
+          },
+          {
+            "word": ".",
+            "start": 15.963,
+            "end": 16.043
+          },
+          {
+            "word": " We’re ",
+            "start": 16.043,
+            "end": 16.203
+          },
+          {
+            "word": "now ",
+            "start": 16.203,
+            "end": 16.363
+          },
+          {
+            "word": "connected—how ",
+            "start": 16.363,
+            "end": 16.523
+          },
+          {
+            "word": "can ",
+            "start": 17.06925,
+            "end": 17.243
+          },
+          {
+            "word": "I ",
+            "start": 17.243,
+            "end": 17.323
+          },
+          {
+            "word": "help ",
+            "start": 17.323,
+            "end": 17.483
+          },
+          {
+            "word": "you?\"\n",
+            "start": 17.563,
+            "end": 17.563
+          },
+          {
+            "word": "\n---\n",
+            "start": 17.563,
+            "end": 17.643
+          },
+          {
+            "word": "\nLet ",
+            "start": 17.643,
+            "end": 17.803
+          },
+          {
+            "word": "me ",
+            "start": 17.803,
+            "end": 17.883
+          },
+          {
+            "word": "know ",
+            "start": 17.883,
+            "end": 18.363
+          },
+          {
+            "word": "if ",
+            "start": 18.363,
+            "end": 18.843
+          },
+          {
+            "word": "you ",
+            "start": 18.923,
+            "end": 18.923
+          },
+          {
+            "word": "need ",
+            "start": 18.923,
+            "end": 19.003
+          },
+          {
+            "word": "a ",
+            "start": 19.003,
+            "end": 19.483
+          },
+          {
+            "word": "version ",
+            "start": 19.483,
+            "end": 20.443
+          },
+          {
+            "word": "tailored ",
+            "start": 20.443,
+            "end": 20.843
+          },
+          {
+            "word": "for ",
+            "start": 20.843,
+            "end": 21.723
+          },
+          {
+            "word": "a ",
+            "start": 21.809343994140626,
+            "end": 22.683
+          },
+          {
+            "word": "specific ",
+            "start": 22.842958984375,
+            "end": 23.323
+          },
+          {
+            "word": "context ",
+            "start": 23.323,
+            "end": 23.883
+          },
+          {
+            "word": "(customer ",
+            "start": 24.01289208984375,
+            "end": 24.523
+          },
+          {
+            "word": "service, ",
+            "start": 24.523,
+            "end": 24.523
+          },
+          {
+            "word": "sales, ",
+            "start": 24.523,
+            "end": 24.523
+          },
+          {
+            "word": "internal ",
+            "start": 24.523,
+            "end": 24.523
+          },
+          {
+            "word": "meeting, ",
+            "start": 24.523,
+            "end": 24.523
+          },
+          {
+            "word": "etc.)!",
+            "start": 24.523,
+            "end": 24.523
+          }
+        ],
+        "metadata": {
+          "response_id": 0
+        }
+      },
+      {
+        "role": "user",
+        "content": "Hello. Hello. ",
+        "words": [
+          {
+            "word": "Hello. ",
+            "start": 29.019,
+            "end": 29.418999999999997
+          },
+          {
+            "word": "Hello. ",
+            "start": 29.418999999999997,
+            "end": 29.659
+          }
+        ]
+      },
+      {
+        "role": "agent",
+        "content": "Hello! How can I help you today?",
+        "words": [
+          {
+            "word": "Hello!",
+            "start": 31.15809912109375,
+            "end": 31.798
+          },
+          {
+            "word": " How ",
+            "start": 31.8787275390625,
+            "end": 32.038
+          },
+          {
+            "word": "can ",
+            "start": 32.038,
+            "end": 32.118
+          },
+          {
+            "word": "I ",
+            "start": 32.118,
+            "end": 32.198
+          },
+          {
+            "word": "help ",
+            "start": 32.198,
+            "end": 32.438
+          },
+          {
+            "word": "you ",
+            "start": 32.438,
+            "end": 32.518
+          },
+          {
+            "word": "today?",
+            "start": 32.518,
+            "end": 32.918
+          }
+        ],
+        "metadata": {
+          "response_id": 1
+        }
+      },
+      {
+        "role": "user",
+        "content": "Call search HubSpot contact. ",
+        "words": [
+          {
+            "word": "Call ",
+            "start": 39.129,
+            "end": 39.449
+          },
+          {
+            "word": "search ",
+            "start": 39.449,
+            "end": 40.089
+          },
+          {
+            "word": "HubSpot ",
+            "start": 40.089,
+            "end": 40.809
+          },
+          {
+            "word": "contact. ",
+            "start": 40.809,
+            "end": 41.449
+          }
+        ]
+      },
+      {
+        "role": "agent",
+        "content": "Could you please provide the phone number you’d like me to use to search for the HubSpot contact?",
+        "words": [
+          {
+            "word": "Could ",
+            "start": 42.83612573242188,
+            "end": 42.938
+          },
+          {
+            "word": "you ",
+            "start": 42.938,
+            "end": 43.098
+          },
+          {
+            "word": "please ",
+            "start": 43.098,
+            "end": 43.418
+          },
+          {
+            "word": "provide ",
+            "start": 43.418,
+            "end": 43.738
+          },
+          {
+            "word": "the ",
+            "start": 43.818,
+            "end": 43.818
+          },
+          {
+            "word": "phone ",
+            "start": 43.818,
+            "end": 44.058
+          },
+          {
+            "word": "number ",
+            "start": 44.058,
+            "end": 44.298
+          },
+          {
+            "word": "you’d ",
+            "start": 44.298,
+            "end": 44.458
+          },
+          {
+            "word": "like ",
+            "start": 44.458,
+            "end": 44.618
+          },
+          {
+            "word": "me ",
+            "start": 44.618,
+            "end": 44.698
+          },
+          {
+            "word": "to ",
+            "start": 44.778,
+            "end": 44.778
+          },
+          {
+            "word": "use ",
+            "start": 44.778,
+            "end": 45.178
+          },
+          {
+            "word": "to ",
+            "start": 45.178,
+            "end": 45.258
+          },
+          {
+            "word": "search ",
+            "start": 45.258,
+            "end": 45.578
+          },
+          {
+            "word": "for ",
+            "start": 45.658,
+            "end": 45.658
+          },
+          {
+            "word": "the ",
+            "start": 45.658,
+            "end": 45.738
+          },
+          {
+            "word": "HubSpot ",
+            "start": 45.738,
+            "end": 46.218
+          },
+          {
+            "word": "contact?",
+            "start": 46.218,
+            "end": 46.858
+          }
+        ],
+        "metadata": {
+          "response_id": 2
+        }
+      },
+      {
+        "role": "user",
+        "content": "Seven eight nine. ",
+        "words": [
+          {
+            "word": "Seven ",
+            "start": 46.729003,
+            "end": 47.129
+          },
+          {
+            "word": "eight ",
+            "start": 47.129,
+            "end": 47.369002
+          },
+          {
+            "word": "nine. ",
+            "start": 47.369002,
+            "end": 47.689001999999995
+          }
+        ]
+      },
+      {
+        "role": "tool_call_invocation",
+        "tool_call_id": "call_RQ7zidIhwean6Sq89OTuiZv4",
+        "name": "search_hubspot_contact",
+        "arguments": "{\"phone_number\":\"789\"}",
+        "time_sec": 50.202,
+        "type": "integration_app",
+        "metadata": {
+          "provider": "hubspot"
+        }
+      },
+      {
+        "role": "tool_call_result",
+        "tool_call_id": "call_RQ7zidIhwean6Sq89OTuiZv4",
+        "successful": false,
+        "content": "HubSpot Contact with phone 789 not found",
+        "time_sec": 50.505
+      },
+      {
+        "role": "agent",
+        "content": "I wasn't able to find a HubSpot contact with the phone number \"789.\" Could you please confirm the full phone number or provide additional details to help ",
+        "words": [
+          {
+            "word": "I ",
+            "start": 51.133,
+            "end": 51.213
+          },
+          {
+            "word": "wasn't ",
+            "start": 51.213,
+            "end": 51.533
+          },
+          {
+            "word": "able ",
+            "start": 51.533000244140624,
+            "end": 51.773
+          },
+          {
+            "word": "to ",
+            "start": 51.773,
+            "end": 51.853
+          },
+          {
+            "word": "find ",
+            "start": 51.853,
+            "end": 52.093
+          },
+          {
+            "word": "a ",
+            "start": 52.093,
+            "end": 52.173
+          },
+          {
+            "word": "HubSpot ",
+            "start": 52.173000244140624,
+            "end": 52.653
+          },
+          {
+            "word": "contact ",
+            "start": 52.653,
+            "end": 53.293
+          },
+          {
+            "word": "with ",
+            "start": 53.293,
+            "end": 53.373
+          },
+          {
+            "word": "the ",
+            "start": 53.453,
+            "end": 53.453
+          },
+          {
+            "word": "phone ",
+            "start": 53.453,
+            "end": 53.693
+          },
+          {
+            "word": "number ",
+            "start": 53.693,
+            "end": 54.173
+          },
+          {
+            "word": "\"789.\" ",
+            "start": 54.1730009765625,
+            "end": 55.773
+          },
+          {
+            "word": "Could ",
+            "start": 55.98458740234375,
+            "end": 56.093
+          },
+          {
+            "word": "you ",
+            "start": 56.093,
+            "end": 56.253
+          },
+          {
+            "word": "please ",
+            "start": 56.253,
+            "end": 56.493
+          },
+          {
+            "word": "confirm ",
+            "start": 56.493,
+            "end": 56.973
+          },
+          {
+            "word": "the ",
+            "start": 56.973,
+            "end": 57.053
+          },
+          {
+            "word": "full ",
+            "start": 57.053,
+            "end": 57.373
+          },
+          {
+            "word": "phone ",
+            "start": 57.373,
+            "end": 57.613
+          },
+          {
+            "word": "number ",
+            "start": 57.613,
+            "end": 58.093
+          },
+          {
+            "word": "or ",
+            "start": 58.093007568359376,
+            "end": 58.333
+          },
+          {
+            "word": "provide ",
+            "start": 58.33300024414063,
+            "end": 58.653
+          },
+          {
+            "word": "additional ",
+            "start": 58.653,
+            "end": 59.133
+          },
+          {
+            "word": "details ",
+            "start": 59.133,
+            "end": 59.613
+          },
+          {
+            "word": "to ",
+            "start": 59.613,
+            "end": 59.773
+          },
+          {
+            "word": "help ",
+            "start": 59.773,
+            "end": 59.933
+          }
+        ],
+        "metadata": {
+          "response_id": 3
+        }
+      }
+    ],
+    "scrubbed_transcript_with_tool_calls": [
+      {
+        "role": "agent",
+        "content": "Certainly! Here’s a professional way to announce that the call is initiated and connected:\n\n---\n\n\"Hello, this is [Your Name] from [Your Company/Department]. The call is now connected. How may I assist you today?\"\n\n---\n\nIf you want a more casual version:\n\n---\n\n\"Hi, this is [Your Name]. We’re now connected—how can I help you?\"\n\n---\n\nLet me know if you need a version tailored for a specific context (customer service, sales, internal meeting, etc.)!",
+        "words": [
+          {
+            "word": "Certainly!",
+            "start": 0.843616943359375,
+            "end": 1.643
+          },
+          {
+            "word": " Here’s ",
+            "start": 1.847113525390625,
+            "end": 2.043
+          },
+          {
+            "word": "a ",
+            "start": 2.123,
+            "end": 2.123
+          },
+          {
+            "word": "professional ",
+            "start": 2.123,
+            "end": 2.683
+          },
+          {
+            "word": "way ",
+            "start": 2.683,
+            "end": 2.843
+          },
+          {
+            "word": "to ",
+            "start": 2.843,
+            "end": 3.003
+          },
+          {
+            "word": "announce ",
+            "start": 3.003,
+            "end": 3.323
+          },
+          {
+            "word": "that ",
+            "start": 3.403,
+            "end": 3.403
+          },
+          {
+            "word": "the ",
+            "start": 3.403,
+            "end": 3.563
+          },
+          {
+            "word": "call ",
+            "start": 3.563,
+            "end": 3.803
+          },
+          {
+            "word": "is ",
+            "start": 3.803,
+            "end": 3.963
+          },
+          {
+            "word": "initiated ",
+            "start": 3.963,
+            "end": 4.603
+          },
+          {
+            "word": "and ",
+            "start": 4.60303955078125,
+            "end": 4.843
+          },
+          {
+            "word": "connected:\n",
+            "start": 4.843,
+            "end": 5.163
+          },
+          {
+            "word": "\n---\n",
+            "start": 5.163,
+            "end": 5.483
+          },
+          {
+            "word": "\n\"Hello, ",
+            "start": 5.79708447265625,
+            "end": 6.283
+          },
+          {
+            "word": "this ",
+            "start": 6.3898369140625,
+            "end": 6.603
+          },
+          {
+            "word": "is ",
+            "start": 6.603,
+            "end": 6.683
+          },
+          {
+            "word": "[Your Name] ",
+            "start": 6.683,
+            "end": 7.243
+          },
+          {
+            "word": "from ",
+            "start": 7.38393408203125,
+            "end": 7.563
+          },
+          {
+            "word": "[Your Company/Department]",
+            "start": 7.563,
+            "end": 7.803
+          },
+          {
+            "word": ".",
+            "start": 7.803,
+            "end": 7.883
+          },
+          {
+            "word": " The ",
+            "start": 7.88300048828125,
+            "end": 8.123
+          },
+          {
+            "word": "call ",
+            "start": 8.123,
+            "end": 8.763
+          },
+          {
+            "word": "is ",
+            "start": 9.036237060546876,
+            "end": 9.163
+          },
+          {
+            "word": "now ",
+            "start": 9.163,
+            "end": 9.323
+          },
+          {
+            "word": "connected.",
+            "start": 9.323,
+            "end": 9.483
+          },
+          {
+            "word": " How ",
+            "start": 9.483,
+            "end": 9.803
+          },
+          {
+            "word": "may ",
+            "start": 9.803,
+            "end": 9.883
+          },
+          {
+            "word": "I ",
+            "start": 9.883,
+            "end": 10.123
+          },
+          {
+            "word": "assist ",
+            "start": 10.123,
+            "end": 10.363
+          },
+          {
+            "word": "you ",
+            "start": 10.7079208984375,
+            "end": 10.843
+          },
+          {
+            "word": "today?\"\n",
+            "start": 10.843,
+            "end": 11.003
+          },
+          {
+            "word": "\n---\n",
+            "start": 11.003,
+            "end": 11.163
+          },
+          {
+            "word": "\nIf ",
+            "start": 11.243,
+            "end": 11.243
+          },
+          {
+            "word": "you ",
+            "start": 11.243,
+            "end": 11.403
+          },
+          {
+            "word": "want ",
+            "start": 11.403,
+            "end": 11.883
+          },
+          {
+            "word": "a ",
+            "start": 11.883,
+            "end": 12.243
+          },
+          {
+            "word": "more ",
+            "start": 12.243,
+            "end": 12.603
+          },
+          {
+            "word": "casual ",
+            "start": 12.85602490234375,
+            "end": 13.403
+          },
+          {
+            "word": "version:\n",
+            "start": 13.500569091796875,
+            "end": 13.723
+          },
+          {
+            "word": "\n---\n",
+            "start": 13.723,
+            "end": 14.283
+          },
+          {
+            "word": "\n\"Hi, ",
+            "start": 14.51401611328125,
+            "end": 14.683
+          },
+          {
+            "word": "this ",
+            "start": 14.683,
+            "end": 14.843
+          },
+          {
+            "word": "is ",
+            "start": 14.843,
+            "end": 15.803
+          },
+          {
+            "word": "[Your Name]",
+            "start": 15.803,
+            "end": 15.963
+          },
+          {
+            "word": ".",
+            "start": 15.963,
+            "end": 16.043
+          },
+          {
+            "word": " We’re ",
+            "start": 16.043,
+            "end": 16.203
+          },
+          {
+            "word": "now ",
+            "start": 16.203,
+            "end": 16.363
+          },
+          {
+            "word": "connected—how ",
+            "start": 16.363,
+            "end": 16.523
+          },
+          {
+            "word": "can ",
+            "start": 17.06925,
+            "end": 17.243
+          },
+          {
+            "word": "I ",
+            "start": 17.243,
+            "end": 17.323
+          },
+          {
+            "word": "help ",
+            "start": 17.323,
+            "end": 17.483
+          },
+          {
+            "word": "you?\"\n",
+            "start": 17.563,
+            "end": 17.563
+          },
+          {
+            "word": "\n---\n",
+            "start": 17.563,
+            "end": 17.643
+          },
+          {
+            "word": "\nLet ",
+            "start": 17.643,
+            "end": 17.803
+          },
+          {
+            "word": "me ",
+            "start": 17.803,
+            "end": 17.883
+          },
+          {
+            "word": "know ",
+            "start": 17.883,
+            "end": 18.363
+          },
+          {
+            "word": "if ",
+            "start": 18.363,
+            "end": 18.843
+          },
+          {
+            "word": "you ",
+            "start": 18.923,
+            "end": 18.923
+          },
+          {
+            "word": "need ",
+            "start": 18.923,
+            "end": 19.003
+          },
+          {
+            "word": "a ",
+            "start": 19.003,
+            "end": 19.483
+          },
+          {
+            "word": "version ",
+            "start": 19.483,
+            "end": 20.443
+          },
+          {
+            "word": "tailored ",
+            "start": 20.443,
+            "end": 20.843
+          },
+          {
+            "word": "for ",
+            "start": 20.843,
+            "end": 21.723
+          },
+          {
+            "word": "a ",
+            "start": 21.809343994140626,
+            "end": 22.683
+          },
+          {
+            "word": "specific ",
+            "start": 22.842958984375,
+            "end": 23.323
+          },
+          {
+            "word": "context ",
+            "start": 23.323,
+            "end": 23.883
+          },
+          {
+            "word": "(customer ",
+            "start": 24.01289208984375,
+            "end": 24.523
+          },
+          {
+            "word": "service, ",
+            "start": 24.523,
+            "end": 24.523
+          },
+          {
+            "word": "sales, ",
+            "start": 24.523,
+            "end": 24.523
+          },
+          {
+            "word": "internal ",
+            "start": 24.523,
+            "end": 24.523
+          },
+          {
+            "word": "meeting, ",
+            "start": 24.523,
+            "end": 24.523
+          },
+          {
+            "word": "etc.)!",
+            "start": 24.523,
+            "end": 24.523
+          }
+        ],
+        "metadata": {
+          "response_id": 0
+        }
+      },
+      {
+        "role": "user",
+        "content": "Hello. Hello. ",
+        "words": [
+          {
+            "word": "Hello. ",
+            "start": 29.019,
+            "end": 29.418999999999997
+          },
+          {
+            "word": "Hello. ",
+            "start": 29.418999999999997,
+            "end": 29.659
+          }
+        ]
+      },
+      {
+        "role": "agent",
+        "content": "Hello! How can I help you today?",
+        "words": [
+          {
+            "word": "Hello!",
+            "start": 31.15809912109375,
+            "end": 31.798
+          },
+          {
+            "word": " How ",
+            "start": 31.8787275390625,
+            "end": 32.038
+          },
+          {
+            "word": "can ",
+            "start": 32.038,
+            "end": 32.118
+          },
+          {
+            "word": "I ",
+            "start": 32.118,
+            "end": 32.198
+          },
+          {
+            "word": "help ",
+            "start": 32.198,
+            "end": 32.438
+          },
+          {
+            "word": "you ",
+            "start": 32.438,
+            "end": 32.518
+          },
+          {
+            "word": "today?",
+            "start": 32.518,
+            "end": 32.918
+          }
+        ],
+        "metadata": {
+          "response_id": 1
+        }
+      },
+      {
+        "role": "user",
+        "content": "Call search HubSpot contact. ",
+        "words": [
+          {
+            "word": "Call ",
+            "start": 39.129,
+            "end": 39.449
+          },
+          {
+            "word": "search ",
+            "start": 39.449,
+            "end": 40.089
+          },
+          {
+            "word": "HubSpot ",
+            "start": 40.089,
+            "end": 40.809
+          },
+          {
+            "word": "contact. ",
+            "start": 40.809,
+            "end": 41.449
+          }
+        ]
+      },
+      {
+        "role": "agent",
+        "content": "Could you please provide the phone number you’d like me to use to search for the HubSpot contact?",
+        "words": [
+          {
+            "word": "Could ",
+            "start": 42.83612573242188,
+            "end": 42.938
+          },
+          {
+            "word": "you ",
+            "start": 42.938,
+            "end": 43.098
+          },
+          {
+            "word": "please ",
+            "start": 43.098,
+            "end": 43.418
+          },
+          {
+            "word": "provide ",
+            "start": 43.418,
+            "end": 43.738
+          },
+          {
+            "word": "the ",
+            "start": 43.818,
+            "end": 43.818
+          },
+          {
+            "word": "phone ",
+            "start": 43.818,
+            "end": 44.058
+          },
+          {
+            "word": "number ",
+            "start": 44.058,
+            "end": 44.298
+          },
+          {
+            "word": "you’d ",
+            "start": 44.298,
+            "end": 44.458
+          },
+          {
+            "word": "like ",
+            "start": 44.458,
+            "end": 44.618
+          },
+          {
+            "word": "me ",
+            "start": 44.618,
+            "end": 44.698
+          },
+          {
+            "word": "to ",
+            "start": 44.778,
+            "end": 44.778
+          },
+          {
+            "word": "use ",
+            "start": 44.778,
+            "end": 45.178
+          },
+          {
+            "word": "to ",
+            "start": 45.178,
+            "end": 45.258
+          },
+          {
+            "word": "search ",
+            "start": 45.258,
+            "end": 45.578
+          },
+          {
+            "word": "for ",
+            "start": 45.658,
+            "end": 45.658
+          },
+          {
+            "word": "the ",
+            "start": 45.658,
+            "end": 45.738
+          },
+          {
+            "word": "HubSpot ",
+            "start": 45.738,
+            "end": 46.218
+          },
+          {
+            "word": "contact?",
+            "start": 46.218,
+            "end": 46.858
+          }
+        ],
+        "metadata": {
+          "response_id": 2
+        }
+      },
+      {
+        "role": "user",
+        "content": "Seven eight nine. ",
+        "words": [
+          {
+            "word": "Seven ",
+            "start": 46.729003,
+            "end": 47.129
+          },
+          {
+            "word": "eight ",
+            "start": 47.129,
+            "end": 47.369002
+          },
+          {
+            "word": "nine. ",
+            "start": 47.369002,
+            "end": 47.689001999999995
+          }
+        ]
+      },
+      {
+        "role": "tool_call_invocation",
+        "tool_call_id": "call_RQ7zidIhwean6Sq89OTuiZv4",
+        "name": "search_hubspot_contact",
+        "arguments": "{\"phone_number\":\"789\"}",
+        "time_sec": 50.202,
+        "type": "integration_app",
+        "metadata": {
+          "provider": "hubspot"
+        }
+      },
+      {
+        "role": "tool_call_result",
+        "tool_call_id": "call_RQ7zidIhwean6Sq89OTuiZv4",
+        "content": "HubSpot Contact with phone 789 not found",
+        "time_sec": 50.505
+      },
+      {
+        "role": "agent",
+        "content": "I wasn't able to find a HubSpot contact with the phone number \"789.\" Could you please confirm the full phone number or provide additional details to help ",
+        "words": [
+          {
+            "word": "I ",
+            "start": 51.133,
+            "end": 51.213
+          },
+          {
+            "word": "wasn't ",
+            "start": 51.213,
+            "end": 51.533
+          },
+          {
+            "word": "able ",
+            "start": 51.533000244140624,
+            "end": 51.773
+          },
+          {
+            "word": "to ",
+            "start": 51.773,
+            "end": 51.853
+          },
+          {
+            "word": "find ",
+            "start": 51.853,
+            "end": 52.093
+          },
+          {
+            "word": "a ",
+            "start": 52.093,
+            "end": 52.173
+          },
+          {
+            "word": "HubSpot ",
+            "start": 52.173000244140624,
+            "end": 52.653
+          },
+          {
+            "word": "contact ",
+            "start": 52.653,
+            "end": 53.293
+          },
+          {
+            "word": "with ",
+            "start": 53.293,
+            "end": 53.373
+          },
+          {
+            "word": "the ",
+            "start": 53.453,
+            "end": 53.453
+          },
+          {
+            "word": "phone ",
+            "start": 53.453,
+            "end": 53.693
+          },
+          {
+            "word": "number ",
+            "start": 53.693,
+            "end": 54.173
+          },
+          {
+            "word": "\"789.\" ",
+            "start": 54.1730009765625,
+            "end": 55.773
+          },
+          {
+            "word": "Could ",
+            "start": 55.98458740234375,
+            "end": 56.093
+          },
+          {
+            "word": "you ",
+            "start": 56.093,
+            "end": 56.253
+          },
+          {
+            "word": "please ",
+            "start": 56.253,
+            "end": 56.493
+          },
+          {
+            "word": "confirm ",
+            "start": 56.493,
+            "end": 56.973
+          },
+          {
+            "word": "the ",
+            "start": 56.973,
+            "end": 57.053
+          },
+          {
+            "word": "full ",
+            "start": 57.053,
+            "end": 57.373
+          },
+          {
+            "word": "phone ",
+            "start": 57.373,
+            "end": 57.613
+          },
+          {
+            "word": "number ",
+            "start": 57.613,
+            "end": 58.093
+          },
+          {
+            "word": "or ",
+            "start": 58.093007568359376,
+            "end": 58.333
+          },
+          {
+            "word": "provide ",
+            "start": 58.33300024414063,
+            "end": 58.653
+          },
+          {
+            "word": "additional ",
+            "start": 58.653,
+            "end": 59.133
+          },
+          {
+            "word": "details ",
+            "start": 59.133,
+            "end": 59.613
+          },
+          {
+            "word": "to ",
+            "start": 59.613,
+            "end": 59.773
+          },
+          {
+            "word": "help ",
+            "start": 59.773,
+            "end": 59.933
+          }
+        ],
+        "metadata": {
+          "response_id": 3
+        }
+      }
+    ],
+    "knowledge_base_retrieved_contents_url": "https://d1d33audaiiiuu.cloudfront.net/77b2ff6f9901863273324432ac8dd17dfb43754246899a9d1fc90e90219f9dee/knowledge_base_retrieved_contents.json?Expires=1795765579&Key-Pair-Id=K3ETYG3FHFNIMP&Signature=t0DSzgj4ls2TyOrvQx-jCaT7X4DqutFWGCZ5a8WyIoGNrBjz58pRtWRbUrf--79I-id6C5epCir0B-ICCST5vYHfySv2TbnHvJ5bMlGYr75NcGDdrDoYRrjAj3TnJdEO4poHll4nOjBmXnNDqIHSh59DGpbohZlu430aPPOY1dmDPhhBKTFvtj5xxfcmU7XqyrA4xY9VRO89bVasKkmk5zasidoXqDPu01OivflTmdD290W0D0gzvcLLoeRpBIaQ-IpHWjjd5Oe8cpCWfP7Jkl3CMxgunP2Lnbph1Iuu4D411Blh~1EtUQKQIqPYRN6KP4yoDv2wUQlfPZRASoojuQ__",
+    "recording_url": "https://d1d33audaiiiuu.cloudfront.net/77b2ff6f9901863273324432ac8dd17dfb43754246899a9d1fc90e90219f9dee/recording.wav?Expires=1795765579&Key-Pair-Id=K3ETYG3FHFNIMP&Signature=0S9cp1kLv6rxWP2Ab~iogcsXiwhApOdN5vuw1ntvGfzWwcx1m94c5ulrmtyN4oOKs87PwrG-3zKi1U5wyJZLhDdhDq9VVM1BL9YvvinA1kKpZVXDfcX19KdyvsRZrbAGHrn8l61OsA1M~0LDQ41Sh~VT7b~AgsSAUigroq1pOq9yxbHF2zga-rw6uiSreVzwl9uBaHF2PbQK0K-CiDFJpKZJ9YTaEu-LmXbSYrQauMmXNhYoVg-CawU6xt05up6YoyXYz2RUK9Hoqe-0aO7P6mKBEMT9YbXAtqO5isMmO2KtfalOSEzTcIj9rNZaM0NTaeHODbPF1d~SgrBeHCbUBw__",
+    "recording_multi_channel_url": "https://d1d33audaiiiuu.cloudfront.net/77b2ff6f9901863273324432ac8dd17dfb43754246899a9d1fc90e90219f9dee/recording_multichannel.wav?Expires=1795765579&Key-Pair-Id=K3ETYG3FHFNIMP&Signature=bXdg0qZEz3LDkeeY9CAbyPd4u5FbWlGYWUAaNTSeF4UlnyXTHnkFnVfnkkOcjy1SXoy9TVwOsBXm7wxfismy502SQk6rUqCBV8x1u0cwGi4NnJs8~6aIDT7Iog7c~g3oxaS0cX~f79HuBOe5mM1bUuo3q9Rv44dxEb-aRuqs5CKuWwCgt0Ukz3X5~fXv7im8GhRXucaxFGoEp1TDAmXsA5f76OVMagHpSBx5m7H026W9Ora4PsBQ0qnLRDpJaMkmcBxd87saksmn-SRqjyKYgpTlpj4h4WHj93WKHGbfcAAlDtl53m8Yi0Ujsadh2AOqevDDJd1tQ96qsGNZPAACvw__",
+    "scrubbed_recording_url": "https://d1d33audaiiiuu.cloudfront.net/50f86617f2f5ffab81743cae3c60154883a473138b1ff26ad1f05c99a6732021/scrubbed_recording.wav?Expires=1795765579&Key-Pair-Id=K3ETYG3FHFNIMP&Signature=SCjme2RE0y1L0qGUdEbnDGwGVYJOEpSwoU3aJ5oYz7kDL5selzJv3rFT9SIPRbN93BeD313iiq-SEZwOf7sb35RuaHvFK4l5Lt6uFn1meJxQ~NrPjemncvw~5hf99lkY6xpX9o-Nhg6~hRFbVa9bXhxrJpoKjVQw0Mb1mm~yMxhw2zzaOmK3fd-aS1MCwqfckYr65KBImAAjFqHwngDqnzEe~fPRH9tTN7uUqyOoHVcu0xqQktvuT4f2EOwthpa1yaCIIzOm0rOoPFCBC0gbdF07WVSbEaRb1j8mzzM6Gy-oc9~PdHIWKz9Klb-sXe8YM9QXJpxPvSmn2v1XthprzQ__",
+    "scrubbed_recording_multi_channel_url": "https://d1d33audaiiiuu.cloudfront.net/50f86617f2f5ffab81743cae3c60154883a473138b1ff26ad1f05c99a6732021/scrubbed_recording_multichannel.wav?Expires=1795765579&Key-Pair-Id=K3ETYG3FHFNIMP&Signature=vpLM83sNCDX3O7eeB8-wdOBrSfd8JHzI-IacWb4AhKtJ24ehHinbuK6KCpvmof~MOxm2BRHcHFD8kAPXdxULDZ2ptDghtquaGoG7BocsbhjCm6~VdnmD0Ynxf0bKfUSFE4cfRaEgvYdgYMLUPaVUTyC1kAQz9iSFjCCpuLuEl6flHvezaDFtlrFqeOdVhXpdqs9V4zDoaKSAsjE0xj~oqgN22NT0cxmmym~Wk7Ll-5x3iTJ0bs7fkRU4DX4w29j7CdZXvVSZvreM40GgkGoU01aN7tnJ6Zpq7imUVDwcht5En7HbzmRENpjGAytpw7N7nmA00EDMvqVfMB5xWlXJhA__",
+    "public_log_url": "https://d1d33audaiiiuu.cloudfront.net/77b2ff6f9901863273324432ac8dd17dfb43754246899a9d1fc90e90219f9dee/public.log?Expires=1795765579&Key-Pair-Id=K3ETYG3FHFNIMP&Signature=eYDZadJpfXxxkLwVQI1XfnEpXrvgn8jz5dOzJGCxwKhiUtwKYKia1SwyeBzb7DMmA0f2PnzRWznF6QS-TVNmQbjLHXiRI-xfyyqHyeIurpGtfZhY6Ol190tUi8tbwr3~9Zghogzr19RU2rj4rBIfwfzuOR-djDfaaw7IqreZXXjvfqqoZPH2rVso5Bq2EP0nlgklyQe3lC6ZyjrkHhhks6V0jA1-7oZg4i4ydAQP3mtxa0FA0OfK5uPNivraxNW04F1HJi5pLBY6ecdGVNMoRV8uyDcEzs95LVtDpHXsc3sc2T7YcOvBFTn4mkm0Zo~buSD0DqwgXnfedpglUH0vbw__",
+    "scrubbed_public_log_url": "https://d1d33audaiiiuu.cloudfront.net/50f86617f2f5ffab81743cae3c60154883a473138b1ff26ad1f05c99a6732021/scrubbed_public.log?Expires=1795765579&Key-Pair-Id=K3ETYG3FHFNIMP&Signature=KPcXiMXw~gJy~E979tOiftkmDn3Z1YlJn8PumUxyW9uBliSi6OKtGQhjK3U~MrmmLw8XRQkE5p8a9sRAljeztHZA6t~dGYJc~2Cqq8UnejYQbs7Gnq0Oxh3WjURuehKCarRsrY83HItXU08tmfMySLyCUMSMuZbLFORrvrmpWH4hEGTKfkYNOJGKSFXXsx~Ugfcs9~uSd8pOB4N4kYxVlSHg5bxUynlU8eDRqOcq8ZEkoyl-n2OqXC0IbU68tz9~1B7RF4EAwxGFdtAzMyjtCPFzuUBWkejUKhI0o9BFZWIej628J72WxL6h5MAyvoEJa8kcp43lawn7p1lqFdnTUA__",
+    "disconnection_reason": "max_duration_reached",
+    "latency": {
+      "llm": {
+        "p50": 690,
+        "p90": 1719.8000000000002,
+        "p95": 1936.3999999999994,
+        "p99": 2109.6799999999994,
+        "min": 606,
+        "max": 2153,
+        "num": 4,
+        "sum": 4139,
+        "values": [
+          709,
+          606,
+          671,
+          2153
+        ]
+      },
+      "e2e": {
+        "p50": 1053.50048828125,
+        "p90": 1241.10009765625,
+        "p95": 1264.550048828125,
+        "p99": 1283.310009765625,
+        "min": 819.0009765625,
+        "max": 1288,
+        "num": 2,
+        "sum": 2107.0009765625,
+        "values": [
+          819.0009765625,
+          1288
+        ]
+      },
+      "tts": {
+        "p50": 66,
+        "p90": 74.3,
+        "p95": 75.64999999999999,
+        "p99": 76.72999999999999,
+        "min": 63,
+        "max": 77,
+        "num": 4,
+        "sum": 272,
+        "values": [
+          68,
+          64,
+          63,
+          77
+        ]
+      },
+      "knowledge_base": {
+        "p50": 74,
+        "p90": 99.30000000000001,
+        "p95": 103.64999999999999,
+        "p99": 107.13,
+        "min": 57,
+        "max": 108,
+        "num": 4,
+        "sum": 313,
+        "values": [
+          69,
+          57,
+          108,
+          79
+        ]
+      },
+      "asr": {
+        "p50": 462,
+        "p90": 698,
+        "p95": 727.5,
+        "p99": 751.1,
+        "min": 21,
+        "max": 757,
+        "num": 3,
+        "sum": 1240,
+        "values": [
+          21,
+          462,
+          757
+        ]
+      }
+    },
+    "call_cost": {
+      "product_costs": [
+        {
+          "product": "retell_voice_engine",
+          "unit_price": 0.0916667,
+          "cost": 5.5916687
+        },
+        {
+          "product": "cartesia_tts_new",
+          "unit_price": 0.025,
+          "cost": 1.525
+        },
+        {
+          "product": "gpt_4_1",
+          "unit_price": 0.075,
+          "cost": 4.575
+        },
+        {
+          "product": "knowledge_base_usage",
+          "unit_price": 0.0083333,
+          "cost": 0.5083313
+        },
+        {
+          "product": "guardrail",
+          "unit_price": 0.0083333,
+          "cost": 0.5083313
+        },
+        {
+          "product": "pii_scrubbing",
+          "unit_price": 0.0166667,
+          "cost": 1.0166687
+        }
+      ],
+      "total_duration_unit_price": 0.225,
+      "total_duration_seconds": 61,
+      "combined_cost": 13.725
+    },
+    "data_storage_setting": "everything_except_pii",
+    "opt_in_signed_url": true,
+    "llm_token_usage": {
+      "values": [
+        150,
+        1751,
+        1692,
+        1846,
+        1886
+      ],
+      "average": 1465,
+      "num_requests": 5
+    },
+    "tool_calls": [
+      {
+        "tool_call_id": "call_RQ7zidIhwean6Sq89OTuiZv4",
+        "name": "search_hubspot_contact",
+        "type": "integration_app",
+        "start_time_sec": 50.202,
+        "latency_ms": 303.0000000000044,
+        "success": false
+      }
+    ],
+    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjbGllbnQiLCJleHAiOjE3OTU2ODY5MTEsIm5iZiI6MTc5NTY3OTExMSwiaWF0IjoxNzk1Njc5MTExLCJpZGVudGl0eSI6ImNsaWVudCIsInZpZGVvIjp7InJvb21Kb2luIjp0cnVlLCJjYW5QdWJsaXNoIjp0cnVlLCJjYW5TdWJzY3JpYmUiOnRydWV9LCJjYWxsX2lkIjoiY2FsbF8zOWNmNGIwNTg4NjI2ZThmMmM0ZWMxOTQzMGEiLCJpbnN0IjoiaS0wMzc4NzY3MjI0YTY0NjA3YiJ9.Yf9gIeEq4crEu2_nSRESTCej39HuFmmoIXgJBda88K0",
+    "transport": "gateway",
+    "gateway_ip": "3.42.144.14",
+    "ice_servers": [
+      {
+        "urls": "stun:stun.l.google.com:19302"
+      },
+      {
+        "urls": "stun:stun.cloudflare.com:3478"
+      }
+    ]
+  },
+  "event_timestamp": 1795679173415
+}

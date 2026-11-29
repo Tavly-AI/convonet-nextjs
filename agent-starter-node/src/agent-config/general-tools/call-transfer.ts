@@ -1,8 +1,9 @@
-import { type Agent, getJobContext, handoff, tool, workflows } from '@livekit/agents';
+import { type Agent, getJobContext, handoff, tool, type voice, workflows } from '@livekit/agents';
 import { ParticipantKind } from '@livekit/rtc-node';
 import { LiveKitAPI } from 'livekit-server-sdk';
 import type { TransferCallTool } from '../../../../app/agents/_lib/functions/general-tools.ts';
 import { type RuntimeAgentConfig, getAgentConfig } from '../../ingestion/get-agent-config.ts';
+import { webhook_global_level_webhooks_transfer_action } from '../../webhooks/agent-and-global-webhook-handler.ts';
 
 const E164_PHONE_NUMBER = /^\+[1-9]\d{7,14}$/;
 
@@ -62,9 +63,14 @@ export function createCallTransferTool(agentConfig: RuntimeAgentConfig, createTa
       const destination = option.type === 'warm_transfer' ? normalizeWarmTransferDestination(config) : normalizeColdTransferDestination(config);
       if (!destination) { return option.type === 'warm_transfer' ? 'Warm transfer requires a valid predefined phone number or SIP URI.' : 'Call transfer is not configured with a valid static phone number or SIP URI.'; }
 
-      if (option.type === 'warm_transfer') {
+      const emit_agent_webhook__transfer_trigger = createTransferWebhookEmitter(ctx.session, agentConfig, destination, option);
 
-        if (!process.env.LIVEKIT_SIP_OUTBOUND_TRUNK) { return 'Warm transfer is unavailable because LIVEKIT_SIP_OUTBOUND_TRUNK is not configured.'; }
+      if (option.type === 'warm_transfer') {
+        emit_agent_webhook__transfer_trigger('transfer_started');
+        if (!process.env.LIVEKIT_SIP_OUTBOUND_TRUNK) {
+          emit_agent_webhook__transfer_trigger('transfer_cancelled');
+          return 'Warm transfer is unavailable because LIVEKIT_SIP_OUTBOUND_TRUNK is not configured.';
+        }
 
         const privateHandoff = option.private_handoff_option;
         try {
@@ -85,8 +91,10 @@ export function createCallTransferTool(agentConfig: RuntimeAgentConfig, createTa
             ...(option.on_hold_music === 'none' ? { holdAudio: null } : {}),
           });
           await task.run();
+          emit_agent_webhook__transfer_trigger('transfer_bridged');
           return 'The caller is now connected to the human agent.';
         } catch (error) {
+          emit_agent_webhook__transfer_trigger('transfer_cancelled');
           console.error('Warm call transfer failed.', error);
           return 'The human agent could not be reached. Continue helping the caller and offer an alternative.';
         }
@@ -100,6 +108,7 @@ export function createCallTransferTool(agentConfig: RuntimeAgentConfig, createTa
       const api = createLiveKitApi();
       if (!api) return 'Call transfer is unavailable because LiveKit server credentials are not configured.';
 
+      emit_agent_webhook__transfer_trigger('transfer_started');
       try {
         const headers = getSipHeaders(config);
         await api.sip.transferSipParticipant(room.name, sipCaller.identity, destination, {
@@ -109,6 +118,7 @@ export function createCallTransferTool(agentConfig: RuntimeAgentConfig, createTa
         });
         return 'The caller was transferred successfully.';
       } catch (error) {
+        emit_agent_webhook__transfer_trigger('transfer_cancelled');
         console.error('Cold call transfer failed.', error);
         return 'The call could not be transferred. Continue helping the caller and offer an alternative.';
       }
@@ -188,4 +198,23 @@ function getTransferDtmf(config: TransferCallTool): string | undefined {
   // LiveKit accepts digits, * / #, and `w` as a ~0.5 s pause. Reject all other
   // characters rather than sending user-configured data directly to the dialer.
   return extension && /^[0-9*#wW]+$/.test(extension) ? extension : undefined;
+}
+
+
+// EMIT WEBHOOK
+
+function createTransferWebhookEmitter(
+  session: voice.AgentSession,
+  agentConfig: RuntimeAgentConfig,
+  destination: string,
+  option: TransferCallTool['transfer_option'],
+) {
+  const transfer = {
+    transfer_destination: { number: destination.replace(/^tel:/i, '') },
+    transfer_option: option,
+  };
+  let delivery = Promise.resolve();
+  return (event: Parameters<typeof webhook_global_level_webhooks_transfer_action>[0]) => {
+    delivery = delivery.then(() => webhook_global_level_webhooks_transfer_action(event, session, agentConfig, transfer));
+  };
 }
