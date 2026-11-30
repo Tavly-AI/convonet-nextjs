@@ -108,3 +108,37 @@ export type webhook_global_level_webhooks_transfer_ended = {
     }
     event_timestamp: number
 }
+
+export type webhook_global_level_webhooks_transcript_updated = {
+    event: "transcript_updated"
+    event_timestamp: number
+} & (
+    { call: webhook_global_level_webhooks_call_ended["call"] | (Omit<webhook_global_level_webhooks_call_ended["call"], "call_status" | "end_timestamp" | "duration_ms"> & {
+        call_status: "ongoing"
+    }) }
+    | { chat: webhook_global_level_webhooks_chat_ended["chat"] | (Omit<webhook_global_level_webhooks_chat_ended["chat"], "chat_status" | "end_timestamp"> & {
+        chat_status: "ongoing"
+    }) }
+)
+
+
+type CallAnalysis = NonNullable<CallRecordDatabaseData["call_analysis"]>
+
+export type webhook_global_level_webhooks_call_analyzed = {
+    event: "call_analyzed"
+    event_timestamp: number
+    call: webhook_global_level_webhooks_call_ended["call"] & {
+        call_analysis: CallAnalysis
+    }
+}
+
+export type webhook_global_level_webhooks_chat_analyzed = {
+    event: "chat_analyzed"
+    event_timestamp: number
+    chat: webhook_global_level_webhooks_chat_ended["chat"] & {
+        chat_analysis: Pick<CallAnalysis, "user_sentiment" | "custom_analysis_data"> & {
+            chat_summary: CallAnalysis["call_summary"]
+            chat_successful: CallAnalysis["call_successful"]
+        }
+    }
+}

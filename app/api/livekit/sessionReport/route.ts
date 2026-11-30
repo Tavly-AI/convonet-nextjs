@@ -22,6 +22,7 @@ export async function POST(request: Request) {
     if (!agent) { return NextResponse.json({ error: "Agent not found" }, { status: 404 }) }
 
     const chatHistory = body.report.chat_history.items
+    const derived_call_analysis = await deriveCallAnalysis(chatHistory, agent.config as PostCallAnalysisSettings)
 
     const data = {
       workspaceId: agent.workspaceId,
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
       ...deriveRecording(body.report),
       latency: deriveLatency(chatHistory),
       llm_token_usage: deriveLlmTokenUsage(body.report.usage),
-      call_analysis: await deriveCallAnalysis(chatHistory, agent.config as PostCallAnalysisSettings),
+      call_analysis: derived_call_analysis,
     } as Prisma.CallRecordUncheckedCreateInput
 
     await prisma.callRecord.upsert({
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
       durationMs: data.duration_ms ?? 0,
     })
 
-    return NextResponse.json({ received: true })
+    return NextResponse.json({ received: true, derived_call_analysis })
   } catch (error) {
     return NextResponse.json({ error: "Failed to persist LiveKit session report" }, { status: 500 })
   }

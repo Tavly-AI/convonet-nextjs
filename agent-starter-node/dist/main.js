@@ -1,5 +1,5 @@
 // src/main.ts
-import { ServerOptions, cli, defineAgent, inference, voice as voice9 } from "@livekit/agents";
+import { ServerOptions, cli, defineAgent, inference, voice as voice10 } from "@livekit/agents";
 import dotenv from "dotenv";
 import { existsSync } from "fs";
 import { fileURLToPath } from "url";
@@ -190,7 +190,9 @@ function resolveDynamicVariables(agent, ctx) {
     }
     return value;
   }
-  return replaceVariables(agent);
+  const { workspace, ...agentConfig } = agent;
+  const resolved = replaceVariables(agentConfig);
+  return workspace === void 0 ? resolved : { ...resolved, workspace };
 }
 
 // src/agent-config/general-tools/agent-swap.ts
@@ -366,9 +368,447 @@ function createBookAppointmentTool(agentConfig) {
 }
 
 // src/agent-config/general-tools/call-transfer.ts
-import { getJobContext, handoff as handoff2, tool as tool4, workflows } from "@livekit/agents";
+import { getJobContext as getJobContext2, handoff as handoff2, tool as tool4, workflows } from "@livekit/agents";
 import { ParticipantKind } from "@livekit/rtc-node";
 import { LiveKitAPI } from "livekit-server-sdk";
+
+// src/webhooks/agent-and-global-webhook-handler.ts
+import { getJobContext, voice as voice2 } from "@livekit/agents";
+
+// ../app/api/livekit/sessionReport/helper-functions.ts
+function checkIsSessionReportPayload(value) {
+  if (!value || typeof value !== "object") return false;
+  const body = value;
+  if (typeof body.agentId !== "string" || !["inbound", "outbound", "webrtc"].includes(body.callType)) return false;
+  if (!body.report || typeof body.report !== "object") return false;
+  const report = body.report;
+  return typeof report.job_id === "string" && !!report.chat_history && typeof report.chat_history === "object" && Array.isArray(report.chat_history.items);
+}
+function deriveTranscript(chatHistory) {
+  const timeline = chatHistory.flatMap((item) => {
+    const start_timestamp = Math.round(item.created_at * 1e3);
+    if (item.type === "function_call" && typeof item.call_id === "string" && typeof item.name === "string" && typeof item.arguments === "string") {
+      return [{ type: "function_call", call_id: item.call_id, name: item.name, arguments: item.arguments, start_timestamp }];
+    }
+    if (item.type === "function_call_output" && typeof item.call_id === "string" && typeof item.name === "string" && typeof item.output === "string") {
+      return [{ type: "function_call_output", call_id: item.call_id, name: item.name, output: item.output, is_error: item.is_error === true, start_timestamp }];
+    }
+    if (item.type === "message" && Array.isArray(item.content) && item.role) {
+      return [{
+        type: "message",
+        role: item.role,
+        content: item.content.filter((value) => typeof value === "string").join(" "),
+        start_timestamp: Math.round((item.metrics?.started_speaking_at ?? item.created_at) * 1e3),
+        end_timestamp: Math.round((item.metrics?.stopped_speaking_at ?? item.created_at) * 1e3)
+      }];
+    }
+    return [];
+  });
+  const messages = timeline.filter((item) => item.type === "message");
+  return {
+    transcript: messages.map(({ role, content }) => `${role}: ${content}`).join("\n"),
+    transcript_object: messages,
+    transcript_with_tool_calls: timeline
+  };
+}
+
+// src/data-hooks/main.ts
+import { voice } from "@livekit/agents";
+function registerSessionDataHooks({ ctx, session, agentConfig }) {
+  const callType = deriveCallType(ctx);
+  const { fromNumber, toNumber } = derivePhoneNumbers(ctx, callType);
+  webhook_global_level_webhooks_transcript_updated_client({ ctx, session, agentConfig }, callType);
+  ctx.addShutdownCallback(async () => {
+    try {
+      const report = ctx.makeSessionReport(session);
+      const ended = agentConfig.channel === "chat" ? await webhook_global_level_webhooks_chat_ended_action(report, agentConfig.id, agentConfig) : await webhook_global_level_webhooks_call_ended_action({ report, agentId: agentConfig.id, agentConfig, callType, fromNumber, toNumber });
+      const reportJson = voice.sessionReportToJSON(report);
+      const result = await sendSessionReport(reportJson, agentConfig.id, ctx, callType, fromNumber, toNumber);
+      if (ended && result?.derived_call_analysis) {
+        await webhook_global_level_webhooks_analyzed_action(agentConfig, ended, result.derived_call_analysis);
+      }
+    } catch (error) {
+      console.error("Failed to send LiveKit session report to Next.js", error);
+    }
+  });
+}
+async function sendSessionReport(report, agentId, ctx, callType, fromNumber, toNumber) {
+  const baseUrl = process.env.NEXTJS_APP_URL;
+  if (!baseUrl) {
+    console.warn("Observability report was not sent because NEXTJS_APP_URL is missing.");
+    return;
+  }
+  console.info("Sending session report to Next.js", { jobId: ctx.job.id, room: ctx.room.name });
+  const response = await fetch(`${baseUrl}/api/livekit/sessionReport`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ agentId, report, callType, fromNumber, toNumber })
+  });
+  console.info("Session report response from Next.js", { jobId: ctx.job.id, status: response.status });
+  if (!response.ok) {
+    throw new Error(`Observability ingestion failed (${response.status}): ${await response.text()}`);
+  }
+  return await response.json();
+}
+function deriveCallType(ctx) {
+  const participant = [...ctx.room.remoteParticipants.values()].find((p) => p.attributes["sip.callID"] !== void 0);
+  if (!participant) {
+    return "webrtc";
+  }
+  return participant.attributes["sip.ruleID"] ? "inbound" : "outbound";
+}
+function derivePhoneNumbers(ctx, callType) {
+  if (callType === "webrtc") {
+    return { fromNumber: null, toNumber: null };
+  }
+  const participant = [...ctx.room.remoteParticipants.values()].find((p) => p.attributes["sip.callID"] !== void 0);
+  if (!participant) {
+    return { fromNumber: null, toNumber: null };
+  }
+  const phoneNumber = participant.attributes["sip.phoneNumber"] || null;
+  const trunkPhoneNumber = participant.attributes["sip.trunkPhoneNumber"] || null;
+  if (callType === "inbound") {
+    return { fromNumber: phoneNumber, toNumber: trunkPhoneNumber };
+  }
+  return { fromNumber: trunkPhoneNumber, toNumber: phoneNumber };
+}
+function webhook_global_level_webhooks_transcript_updated_client({ ctx, session, agentConfig }, callType) {
+  const startedAt = session._startedAt ?? Date.now();
+  session.on(voice.AgentSessionEventTypes.ConversationItemAdded, ({ item, createdAt }) => {
+    if (item.type !== "message" || item.role !== "user" && item.role !== "assistant") return;
+    const report = voice.createSessionReport({
+      jobId: ctx.job.id,
+      roomId: ctx.job.room?.sid ?? "",
+      room: ctx.room.name ?? "",
+      options: session.sessionOptions,
+      events: [],
+      chatHistory: session.history.copy(),
+      startedAt,
+      timestamp: createdAt
+    });
+    void webhook_global_level_webhooks_transcript_updated_action(report, agentConfig, callType, "ongoing");
+  });
+}
+
+// src/webhooks/agent-and-global-webhook-handler.ts
+async function webhook_global_level_webhooks_call_started_action(ctx, agentId, agentConfig) {
+  const callId = ctx.room.name;
+  if (agentConfig.channel !== "voice" || !callId) return;
+  try {
+    const timestamp = Date.now();
+    const metadata = ctx.simulationContext()?.userdata() ?? JSON.parse(ctx.job.metadata || "{}");
+    const dynamicVariables = metadata.session_dynamic_variables;
+    const { data_storage_setting, opt_in_signed_url } = agentConfig.config;
+    const payload = {
+      event: "call_started",
+      event_timestamp: timestamp,
+      call: {
+        call_id: callId,
+        call_type: deriveCallType(ctx),
+        agent_id: agentId,
+        agent_name: agentConfig.name,
+        call_status: "ongoing",
+        start_timestamp: timestamp,
+        ...dynamicVariables && {
+          retell_llm_dynamic_variables: dynamicVariables
+        },
+        latency: {},
+        call_cost: {
+          product_costs: [],
+          total_duration_unit_price: 0,
+          total_duration_seconds: 0,
+          combined_cost: 0
+        },
+        ...data_storage_setting !== void 0 && { data_storage_setting },
+        ...opt_in_signed_url !== void 0 && { opt_in_signed_url }
+      }
+    };
+    await sendWebhook(agentConfig, payload);
+  } catch (error) {
+    console.warn("Failed to send call_started webhook", { callId, error });
+  }
+}
+async function webhook_global_level_webhooks_call_ended_action({ report, agentId, agentConfig, callType, fromNumber, toNumber }) {
+  const callId = report.room;
+  if (!callId) return;
+  try {
+    const sessionReport = {
+      agentId,
+      callType: callType ?? "webrtc",
+      fromNumber,
+      toNumber,
+      report: voice2.sessionReportToJSON(report)
+    };
+    if (!checkIsSessionReportPayload(sessionReport)) {
+      throw new Error("Invalid LiveKit session report");
+    }
+    const { transcript, transcript_object, transcript_with_tool_calls } = deriveTranscript(sessionReport.report.chat_history.items);
+    const payload = {
+      event: "call_ended",
+      event_timestamp: report.timestamp,
+      call: {
+        call_id: callId,
+        agent_id: agentId,
+        call_type: sessionReport.callType,
+        call_status: "ended",
+        start_timestamp: report.startedAt,
+        end_timestamp: report.timestamp,
+        duration_ms: report.duration ?? Math.max(0, report.timestamp - report.startedAt),
+        ...fromNumber && { from_number: fromNumber },
+        ...toNumber && { to_number: toNumber },
+        ...transcript && { transcript },
+        ...transcript_object?.length && { transcript_object },
+        ...transcript_with_tool_calls?.length && { transcript_with_tool_calls }
+      }
+    };
+    await sendWebhook(agentConfig, payload);
+    return payload;
+  } catch (error) {
+    console.warn("Failed to send call_ended webhook", { callId, error });
+    return void 0;
+  }
+}
+async function webhook_global_level_webhooks_transcript_updated_action(report, agentConfig, callType, callStatus) {
+  const sessionId = report.room;
+  if (!sessionId) return;
+  try {
+    const sessionReport = {
+      agentId: agentConfig.id,
+      callType,
+      report: voice2.sessionReportToJSON(report)
+    };
+    if (!checkIsSessionReportPayload(sessionReport)) {
+      throw new Error("Invalid LiveKit session report");
+    }
+    const { transcript, transcript_object, transcript_with_tool_calls } = deriveTranscript(sessionReport.report.chat_history.items);
+    const event = { event: "transcript_updated", event_timestamp: Date.now() };
+    if (agentConfig.channel === "chat") {
+      const { data_storage_setting } = agentConfig.config;
+      const chat = {
+        chat_id: sessionId,
+        chat_type: "api_chat",
+        agent_id: agentConfig.id,
+        agent_name: agentConfig.name,
+        start_timestamp: report.startedAt,
+        transcript: transcript ?? "",
+        message_with_tool_calls: transcript_with_tool_calls ?? [],
+        chat_cost: { product_costs: [], combined_cost: 0 },
+        ...data_storage_setting !== void 0 && { data_storage_setting }
+      };
+      await sendWebhook(agentConfig, {
+        ...event,
+        chat: callStatus === "ended" ? { ...chat, chat_status: "ended", end_timestamp: report.timestamp } : { ...chat, chat_status: "ongoing" }
+      });
+      return;
+    }
+    const call = {
+      call_id: sessionId,
+      agent_id: agentConfig.id,
+      agent_name: agentConfig.name,
+      call_type: callType,
+      start_timestamp: report.startedAt,
+      transcript: transcript ?? "",
+      transcript_object: transcript_object ?? [],
+      transcript_with_tool_calls: transcript_with_tool_calls ?? []
+    };
+    const payload = {
+      ...event,
+      call: callStatus === "ended" ? {
+        ...call,
+        call_status: "ended",
+        end_timestamp: report.timestamp,
+        duration_ms: report.duration ?? Math.max(0, report.timestamp - report.startedAt)
+      } : { ...call, call_status: "ongoing" }
+    };
+    await sendWebhook(agentConfig, payload);
+  } catch (error) {
+    console.warn("Failed to send transcript_updated webhook", { sessionId, error });
+  }
+}
+async function webhook_global_level_webhooks_chat_started_action(ctx, agentId, agentConfig) {
+  const chatId = ctx.room.name;
+  if (agentConfig.channel !== "chat" || !chatId) return;
+  try {
+    const timestamp = Date.now();
+    const { data_storage_setting } = agentConfig.config;
+    const payload = {
+      event: "chat_started",
+      event_timestamp: timestamp,
+      chat: {
+        chat_id: chatId,
+        chat_type: "api_chat",
+        agent_id: agentId,
+        agent_name: agentConfig.name,
+        chat_status: "ongoing",
+        start_timestamp: timestamp,
+        chat_cost: { product_costs: [], combined_cost: 0 },
+        ...data_storage_setting !== void 0 && { data_storage_setting }
+      }
+    };
+    await sendWebhook(agentConfig, payload);
+  } catch (error) {
+    console.warn("Failed to send chat_started webhook", { chatId, error });
+  }
+}
+async function webhook_global_level_webhooks_chat_ended_action(report, agentId, agentConfig) {
+  const chatId = report.room;
+  if (agentConfig.channel !== "chat" || !chatId) return;
+  try {
+    const sessionReport = {
+      agentId,
+      callType: "webrtc",
+      fromNumber: null,
+      toNumber: null,
+      report: voice2.sessionReportToJSON(report)
+    };
+    if (!checkIsSessionReportPayload(sessionReport)) {
+      throw new Error("Invalid LiveKit session report");
+    }
+    const { transcript, transcript_with_tool_calls } = deriveTranscript(sessionReport.report.chat_history.items);
+    const { data_storage_setting } = agentConfig.config;
+    const payload = {
+      event: "chat_ended",
+      event_timestamp: report.timestamp,
+      chat: {
+        chat_id: chatId,
+        chat_type: "api_chat",
+        agent_id: agentId,
+        agent_name: agentConfig.name,
+        chat_status: "ended",
+        start_timestamp: report.startedAt,
+        end_timestamp: report.timestamp,
+        chat_cost: { product_costs: [], combined_cost: 0 },
+        ...data_storage_setting !== void 0 && { data_storage_setting },
+        ...transcript && { transcript },
+        ...transcript_with_tool_calls?.length && { message_with_tool_calls: transcript_with_tool_calls }
+      }
+    };
+    await sendWebhook(agentConfig, payload);
+    return payload;
+  } catch (error) {
+    console.warn("Failed to send chat_ended webhook", { chatId, error });
+    return void 0;
+  }
+}
+async function webhook_global_level_webhooks_transfer_action(event, session, agentConfig, transfer) {
+  try {
+    const ctx = getJobContext();
+    const eventTimestamp = Date.now();
+    const report = ctx.makeSessionReport(session);
+    if (!report.room) return;
+    const callType = deriveCallType(ctx);
+    const sessionReport = {
+      agentId: agentConfig.id,
+      callType,
+      fromNumber: null,
+      toNumber: null,
+      report: voice2.sessionReportToJSON(report)
+    };
+    if (!checkIsSessionReportPayload(sessionReport)) {
+      throw new Error("Invalid LiveKit session report");
+    }
+    const { transcript, transcript_object, transcript_with_tool_calls } = deriveTranscript(sessionReport.report.chat_history.items);
+    const { data_storage_setting, opt_in_signed_url } = agentConfig.config;
+    const call = {
+      call_id: report.room,
+      call_type: callType,
+      agent_id: agentConfig.id,
+      agent_name: agentConfig.name,
+      start_timestamp: report.startedAt,
+      ...data_storage_setting !== void 0 && { data_storage_setting },
+      ...opt_in_signed_url !== void 0 && { opt_in_signed_url },
+      ...transcript && { transcript },
+      ...transcript_object?.length && { transcript_object },
+      ...transcript_with_tool_calls?.length && { transcript_with_tool_calls }
+    };
+    const ongoingTransferPayload = {
+      ...transfer,
+      event_timestamp: eventTimestamp,
+      call: { ...call, call_status: "ongoing" }
+    };
+    if (event === "transfer_started") {
+      await sendWebhook(agentConfig, { ...ongoingTransferPayload, event });
+    } else if (event === "transfer_bridged") {
+      await sendWebhook(agentConfig, { ...ongoingTransferPayload, event });
+    } else if (event === "transfer_cancelled") {
+      await sendWebhook(agentConfig, { ...ongoingTransferPayload, event });
+    } else if (event === "transfer_ended") {
+      await sendWebhook(agentConfig, {
+        event,
+        event_timestamp: eventTimestamp,
+        call: {
+          ...call,
+          call_status: "ended",
+          end_timestamp: report.timestamp,
+          duration_ms: report.duration ?? Math.max(0, report.timestamp - report.startedAt),
+          transfer_end_timestamp: eventTimestamp
+        }
+      });
+    }
+  } catch (error) {
+    console.warn(`Failed to send ${event} webhook`, { error });
+  }
+}
+async function webhook_global_level_webhooks_analyzed_action(agentConfig, ended, analysis) {
+  const eventTimestamp = Date.now();
+  try {
+    if (ended.event === "chat_ended") {
+      await sendWebhook(agentConfig, {
+        event: "chat_analyzed",
+        event_timestamp: eventTimestamp,
+        chat: {
+          ...ended.chat,
+          chat_analysis: {
+            chat_summary: analysis.call_summary,
+            chat_successful: analysis.call_successful,
+            user_sentiment: analysis.user_sentiment,
+            custom_analysis_data: analysis.custom_analysis_data
+          }
+        }
+      });
+      return;
+    }
+    await sendWebhook(agentConfig, {
+      event: "call_analyzed",
+      event_timestamp: eventTimestamp,
+      call: { ...ended.call, call_analysis: analysis }
+    });
+  } catch (error) {
+    console.warn("Failed to send analyzed webhook", { endedEvent: ended.event, error });
+  }
+}
+async function sendWebhook(agentConfig, payload) {
+  const { webhook_url, webhook_events, webhook_timeout_ms } = agentConfig.config;
+  const agentUrl = webhook_url?.trim();
+  let destination;
+  let timeoutMs2;
+  if (agentUrl) {
+    if (!webhook_events?.some((event) => event === payload.event)) return;
+    destination = agentUrl;
+    const hasValidTimeout = Number.isSafeInteger(webhook_timeout_ms) && webhook_timeout_ms > 0 && webhook_timeout_ms <= 3e4;
+    timeoutMs2 = hasValidTimeout ? webhook_timeout_ms : 1e4;
+  } else {
+    const workspaceUrl = agentConfig.workspace?.globalWebhookUrl?.trim();
+    if (!workspaceUrl) return;
+    destination = workspaceUrl;
+    timeoutMs2 = 5e3;
+  }
+  const url = new URL(destination.includes("://") ? destination : `https://${destination}`);
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    throw new Error("Webhook URL must use HTTP or HTTPS");
+  }
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(timeoutMs2)
+  });
+  if (!response.ok) {
+    throw new Error(`Webhook ${payload.event} failed: HTTP ${response.status}`);
+  }
+}
+
+// src/agent-config/general-tools/call-transfer.ts
 var E164_PHONE_NUMBER = /^\+[1-9]\d{7,14}$/;
 function getTransferConfig(agentConfig) {
   const transferTool = agentConfig.config.generalTools.find(
@@ -412,35 +852,22 @@ function createCallTransferTool(agentConfig, createTargetAgent) {
       if (!destination) {
         return option.type === "warm_transfer" ? "Warm transfer requires a valid predefined phone number or SIP URI." : "Call transfer is not configured with a valid static phone number or SIP URI.";
       }
+      const emit_agent_webhook__transfer_trigger = createTransferWebhookEmitter(ctx.session, agentConfig, destination, option);
       if (option.type === "warm_transfer") {
+        emit_agent_webhook__transfer_trigger("transfer_started");
+        if (!process.env.LIVEKIT_SIP_OUTBOUND_TRUNK) {
+          emit_agent_webhook__transfer_trigger("transfer_cancelled");
+          return "Warm transfer is unavailable because LIVEKIT_SIP_OUTBOUND_TRUNK is not configured.";
+        }
         const privateHandoff = option.private_handoff_option;
         try {
-          const room2 = ctx.session._roomIO?.rtcRoom ?? getJobContext().room;
-          const sipCaller2 = Array.from(room2.remoteParticipants.values()).find((participant) => participant.kind === ParticipantKind.SIP);
-          const phoneNumber = sipCaller2?.attributes["sip.trunkPhoneNumber"]?.trim();
-          if (!phoneNumber) {
-            return "Warm transfer is unavailable because the current call\u2019s phone number could not be identified. Continue helping the caller.";
-          }
-          const baseUrl = process.env.NEXTJS_APP_URL ?? "http://localhost:3000";
-          const url = new URL("/api/livekit/transfer-call-warm-transfer/get-sip-outbound-trunk", baseUrl);
-          url.searchParams.set("phoneNumber", phoneNumber);
-          const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(1e4) });
-          if (!response.ok) {
-            throw new Error(`Failed to fetch outbound SIP trunk (${response.status})`);
-          }
-          const data = await response.json();
-          const sipTrunkId = data && typeof data === "object" && "sipTrunkId" in data && typeof data.sipTrunkId === "string" ? data.sipTrunkId.trim() : "";
-          if (!sipTrunkId) {
-            throw new Error("Outbound SIP trunk response is missing sipTrunkId.");
-          }
           const sipHeaders = getSipHeaders(config);
           const dtmf = getTransferDtmf(config);
           const greetingSpeech = privateHandoff?.type === "static_message" ? privateHandoff.message.trim() || void 0 : void 0;
           const instructions = privateHandoff?.type === "prompt" && privateHandoff.prompt.trim() ? { extra: privateHandoff.prompt.trim() } : void 0;
           const task = new workflows.WarmTransferTask({
             sipCallTo: destination,
-            sipTrunkId,
-            sipNumber: phoneNumber,
+            sipTrunkId: process.env.LIVEKIT_SIP_OUTBOUND_TRUNK,
             ringingTimeout: Math.max(1e3, getRingingTimeoutSeconds(config) * 1e3),
             chatCtx: ctx.session.chatCtx,
             ...sipHeaders ? { sipHeaders } : {},
@@ -450,18 +877,21 @@ function createCallTransferTool(agentConfig, createTargetAgent) {
             ...option.on_hold_music === "none" ? { holdAudio: null } : {}
           });
           await task.run();
+          emit_agent_webhook__transfer_trigger("transfer_bridged");
           return "The caller is now connected to the human agent.";
         } catch (error) {
+          emit_agent_webhook__transfer_trigger("transfer_cancelled");
           console.error("Warm call transfer failed.", error);
           return "The human agent could not be reached. Continue helping the caller and offer an alternative.";
         }
       }
-      const room = ctx.session._roomIO?.rtcRoom ?? getJobContext().room;
+      const room = ctx.session._roomIO?.rtcRoom ?? getJobContext2().room;
       if (!room.name) return "The call could not be transferred because the LiveKit room is unavailable.";
       const sipCaller = Array.from(room.remoteParticipants.values()).find((participant) => participant.kind === ParticipantKind.SIP);
       if (!sipCaller) return "There is no active SIP caller available to transfer.";
       const api = createLiveKitApi();
       if (!api) return "Call transfer is unavailable because LiveKit server credentials are not configured.";
+      emit_agent_webhook__transfer_trigger("transfer_started");
       try {
         const headers = getSipHeaders(config);
         await api.sip.transferSipParticipant(room.name, sipCaller.identity, destination, {
@@ -471,6 +901,7 @@ function createCallTransferTool(agentConfig, createTargetAgent) {
         });
         return "The caller was transferred successfully.";
       } catch (error) {
+        emit_agent_webhook__transfer_trigger("transfer_cancelled");
         console.error("Cold call transfer failed.", error);
         return "The call could not be transferred. Continue helping the caller and offer an alternative.";
       }
@@ -523,6 +954,16 @@ function getTransferDtmf(config) {
   if (config.transfer_destination.type !== "predefined") return void 0;
   const extension = config.transfer_destination.extension?.trim();
   return extension && /^[0-9*#wW]+$/.test(extension) ? extension : void 0;
+}
+function createTransferWebhookEmitter(session, agentConfig, destination, option) {
+  const transfer = {
+    transfer_destination: { number: destination.replace(/^tel:/i, "") },
+    transfer_option: option
+  };
+  let delivery = Promise.resolve();
+  return (event) => {
+    delivery = delivery.then(() => webhook_global_level_webhooks_transfer_action(event, session, agentConfig, transfer));
+  };
 }
 
 // src/agent-config/general-tools/code-execution.ts
@@ -758,7 +1199,7 @@ var endCallTool = beta.createEndCallTool({
 });
 
 // src/agent-config/general-tools/press-digit.ts
-import { getJobContext as getJobContext2, tool as tool8 } from "@livekit/agents";
+import { getJobContext as getJobContext3, tool as tool8 } from "@livekit/agents";
 import { z as z4 } from "zod";
 var DTMF_CODES = {
   "0": 0,
@@ -796,7 +1237,7 @@ function createPressDigitTool(agentConfig) {
         await new Promise((resolve) => setTimeout(resolve, config.delay_ms));
       }
       if (abortSignal.aborted) throw new Error("DTMF input was cancelled.");
-      const room = ctx.session._roomIO?.rtcRoom ?? getJobContext2().room;
+      const room = ctx.session._roomIO?.rtcRoom ?? getJobContext3().room;
       if (!room) {
         return "A DTMF digit could not be sent because the LiveKit room is unavailable.";
       }
@@ -10760,7 +11201,7 @@ async function createVoiceStack(agentId, agentConfig) {
     } : {}
   });
   const voiceId = agentConfig.config.voiceId?.trim() || "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4";
-  let voice_updated = VOICES_UPDATED.find((voice10) => voice10.voice_id === voiceId);
+  let voice_updated = VOICES_UPDATED.find((voice11) => voice11.voice_id === voiceId);
   if (!voice_updated) {
     voice_updated = await solveCustomVoice(agentId, voiceId);
   }
@@ -10889,7 +11330,7 @@ ${enabledGuidelines.join("\n")}`;
 }
 
 // src/single-prompt/helper-functions.ts
-import { voice } from "@livekit/agents";
+import { voice as voice3 } from "@livekit/agents";
 function resolveSinglePromptBeginMessage(ctx, agentConfig) {
   const { start_speaker = "agent", begin_message, begin_after_user_silence_ms } = agentConfig.llmConfig;
   if (start_speaker === "user" && begin_after_user_silence_ms == null) return;
@@ -10905,7 +11346,7 @@ function resolveSinglePromptBeginMessage(ctx, agentConfig) {
 function scheduleOpening(ctx, delay, speak) {
   const { session } = ctx;
   if (session.userState === "speaking") return;
-  const events = voice.AgentSessionEventTypes;
+  const events = voice3.AgentSessionEventTypes;
   const cancel = () => {
     clearTimeout(timer);
     session.off(events.UserStateChanged, onUserSpeaking);
@@ -11191,63 +11632,8 @@ async function getConversationalFlowConfig(agentId) {
   return await response.json();
 }
 
-// src/data-hooks/main.ts
-import { voice as voice3 } from "@livekit/agents";
-function registerSessionDataHooks({ ctx, session, agentId }) {
-  const callType = deriveCallType(ctx);
-  const { fromNumber, toNumber } = derivePhoneNumbers(ctx, callType);
-  ctx.addShutdownCallback(async () => {
-    try {
-      const report = ctx.makeSessionReport(session);
-      const reportJson = voice3.sessionReportToJSON(report);
-      await sendSessionReport(reportJson, agentId, ctx, callType, fromNumber, toNumber);
-    } catch (error) {
-      console.error("Failed to send LiveKit session report to Next.js", error);
-    }
-  });
-}
-async function sendSessionReport(report, agentId, ctx, callType, fromNumber, toNumber) {
-  const baseUrl = process.env.NEXTJS_APP_URL;
-  if (!baseUrl) {
-    console.warn("Observability report was not sent because NEXTJS_APP_URL is missing.");
-    return;
-  }
-  console.info("Sending session report to Next.js", { jobId: ctx.job.id, room: ctx.room.name });
-  const response = await fetch(`${baseUrl}/api/livekit/sessionReport`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ agentId, report, callType, fromNumber, toNumber })
-  });
-  console.info("Session report response from Next.js", { jobId: ctx.job.id, status: response.status });
-  if (!response.ok) {
-    throw new Error(`Observability ingestion failed (${response.status}): ${await response.text()}`);
-  }
-}
-function deriveCallType(ctx) {
-  const participant = [...ctx.room.remoteParticipants.values()].find((p) => p.attributes["sip.callID"] !== void 0);
-  if (!participant) {
-    return "webrtc";
-  }
-  return participant.attributes["sip.ruleID"] ? "inbound" : "outbound";
-}
-function derivePhoneNumbers(ctx, callType) {
-  if (callType === "webrtc") {
-    return { fromNumber: null, toNumber: null };
-  }
-  const participant = [...ctx.room.remoteParticipants.values()].find((p) => p.attributes["sip.callID"] !== void 0);
-  if (!participant) {
-    return { fromNumber: null, toNumber: null };
-  }
-  const phoneNumber = participant.attributes["sip.phoneNumber"] || null;
-  const trunkPhoneNumber = participant.attributes["sip.trunkPhoneNumber"] || null;
-  if (callType === "inbound") {
-    return { fromNumber: phoneNumber, toNumber: trunkPhoneNumber };
-  }
-  return { fromNumber: trunkPhoneNumber, toNumber: phoneNumber };
-}
-
 // src/data-hooks/tool-events.ts
-import { voice as voice4 } from "@livekit/agents";
+import { voice as voice5 } from "@livekit/agents";
 
 // ../app/agents/_components/main/agent-session-tertiary-server.ts
 var PER_SESSION_TEST_TYPE = {
@@ -11304,9 +11690,9 @@ function registerToolExecutionEvents(ctx, session) {
       })().catch((error) => console.error("Failed to publish tool execution event", error));
     }
   };
-  session.on(voice4.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
+  session.on(voice5.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
   ctx.addShutdownCallback(async () => {
-    session.off(voice4.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
+    session.off(voice5.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
   });
 }
 
@@ -14193,7 +14579,7 @@ function realtime_transcription_resolveDenoisingMode(config) {
 }
 
 // src/agent-config/call-settings/call-settings-detect-voicemail.ts
-import { voice as voice6 } from "@livekit/agents";
+import { voice as voice7 } from "@livekit/agents";
 function registerCallSettingsDetectVoicemail(ctx, session, { channel, config }) {
   const option = config.voicemail_option;
   if (!shouldDetectCallSettings(channel, config)) return;
@@ -14206,31 +14592,23 @@ function registerCallSettingsDetectVoicemail(ctx, session, { channel, config }) 
   let closing;
   function cleanup() {
     closed = true;
-    session.off(voice6.AgentSessionEventTypes.Close, cleanup);
+    session.off(voice7.AgentSessionEventTypes.Close, cleanup);
     return closing ??= (detector?.aclose() ?? Promise.resolve()).catch((error) => {
       console.warn("[Voicemail] Failed to close detection:", error);
     });
   }
   async function detect() {
     try {
-      detector = new voice6.AMD(session, {
-        interruptOnMachine: false,
-        waitUntilFinished: false,
-        noSpeechTimeoutMs: 1e3,
-        // hard values
-        detectionTimeoutMs: 5e3,
-        // hard values
-        ...prompt ? { prompt } : {}
-      });
-      session.once(voice6.AgentSessionEventTypes.Close, cleanup);
+      detector = new voice7.AMD(session, { interruptOnMachine: false, waitUntilFinished: true, ...prompt ? { prompt } : {} });
+      session.once(voice7.AgentSessionEventTypes.Close, cleanup);
       ctx.addShutdownCallback(cleanup);
       const prediction = await detector.execute();
       if (closed) return;
-      if (prediction.category === voice6.AMDCategory.MACHINE_IVR) {
+      if (prediction.category === voice7.AMDCategory.MACHINE_IVR) {
         if (await resolveCallSettingsAndroidIosScreening(config, prediction.category, session, closed)) return;
         if (await resolveCallSettingsIvrDetection(config, prediction.category, session, closed)) return;
       }
-      if (!handlesVoicemail || prediction.category !== voice6.AMDCategory.MACHINE_VM) return;
+      if (!handlesVoicemail || prediction.category !== voice7.AMDCategory.MACHINE_VM) return;
       handlingVoicemail = true;
       session.input.setAudioEnabled(false);
       await session.interrupt({ force: true }).await;
@@ -14264,7 +14642,7 @@ function shouldDetectCallSettings(channel, config) {
   return channel === "voice" && Boolean(config.voicemail_option || config.ivr_option || config.call_screening_option);
 }
 async function resolveCallSettingsIvrDetection(config, category, session, closed) {
-  if (!config.ivr_option || category !== voice6.AMDCategory.MACHINE_IVR) return false;
+  if (!config.ivr_option || category !== voice7.AMDCategory.MACHINE_IVR) return false;
   session.input.setAudioEnabled(false);
   await session.interrupt({ force: true }).await;
   if (!closed) session.shutdown({ drain: false });
@@ -14272,7 +14650,7 @@ async function resolveCallSettingsIvrDetection(config, category, session, closed
 }
 async function resolveCallSettingsAndroidIosScreening(config, category, session, closed) {
   const option = config.call_screening_option;
-  if (!option || category !== voice6.AMDCategory.MACHINE_IVR) return false;
+  if (!option || category !== voice7.AMDCategory.MACHINE_IVR) return false;
   const identity = option.agent_identity.trim();
   const purpose = option.call_purpose.trim();
   const response = [identity && `Hi, this is ${identity}.`, purpose && `I'm calling to ${purpose}.`].filter(Boolean).join(" ");
@@ -14281,7 +14659,7 @@ async function resolveCallSettingsAndroidIosScreening(config, category, session,
 }
 
 // src/agent-config/call-settings/call-settings-user-dtmf.ts
-import { voice as voice7 } from "@livekit/agents";
+import { voice as voice8 } from "@livekit/agents";
 import { RoomEvent } from "@livekit/rtc-node";
 function resolveUserDtmfSettings({ channel, config }) {
   if (channel !== "voice" || !config.allow_user_dtmf) return null;
@@ -14295,7 +14673,7 @@ function registerCallSettingsUserDtmf(ctx, session, agent) {
   const settings = resolveUserDtmfSettings(agent);
   if (!settings) return;
   const { digitLimit, timeoutMs: timeoutMs2, terminationKey, allowInterruption } = settings;
-  const events = voice7.AgentSessionEventTypes;
+  const events = voice8.AgentSessionEventTypes;
   let buffer = "";
   let timer;
   let closed = false;
@@ -14357,12 +14735,12 @@ function registerCallSettingsUserDtmf(ctx, session, agent) {
 }
 
 // src/agent-config/call-settings/call-settings-end-call-on-silence.ts
-import { voice as voice8 } from "@livekit/agents";
+import { voice as voice9 } from "@livekit/agents";
 import { RoomEvent as RoomEvent2 } from "@livekit/rtc-node";
 function registerCallSettingsEndCallOnSilence(ctx, session, { channel, config }) {
   const timeoutMs2 = config.end_call_after_silence_ms;
   if (channel !== "voice" || typeof timeoutMs2 !== "number" || !Number.isFinite(config.end_call_after_silence_ms) || timeoutMs2 <= 0) return;
-  const events = voice8.AgentSessionEventTypes;
+  const events = voice9.AgentSessionEventTypes;
   let timer;
   let closed = false;
   function clearTimer() {
@@ -14430,7 +14808,9 @@ var main_default = defineAgent({
       await egressRecording.start();
     }
     await ctx.connect();
-    registerSessionDataHooks({ ctx, session, agentId });
+    void webhook_global_level_webhooks_call_started_action(ctx, agentId, agentConfig);
+    void webhook_global_level_webhooks_chat_started_action(ctx, agentId, agentConfig);
+    registerSessionDataHooks({ ctx, session, agentConfig });
     await resolveAmbientSound(ctx, session, agentConfig);
   }
 });
@@ -14450,7 +14830,7 @@ async function createRuntimeAgent(agentId, agentConfig) {
 }
 function createSession({ llm: llm3, stt, tts }, { channel, config }) {
   const isChat = channel === "chat";
-  return new voice9.AgentSession({
+  return new voice10.AgentSession({
     llm: llm3,
     ...isChat ? { vad: null, turnHandling: { turnDetection: null } } : {
       stt,
@@ -14487,7 +14867,7 @@ function registerSpeechSettingsReminders(ctx, session, { channel, config }) {
   const interval = config.reminder_trigger_ms ?? 1e4;
   const maxCount = Math.floor(config.reminder_max_count ?? 1);
   if (channel !== "voice" || interval <= 0 || maxCount <= 0) return;
-  const events = voice9.AgentSessionEventTypes;
+  const events = voice10.AgentSessionEventTypes;
   let count = 0;
   let hasSpoken = false;
   let closed = false;
@@ -14553,9 +14933,9 @@ async function resolveAmbientSound(ctx, session, agentConfig) {
     console.warn(`Background sound file missing: ${source}`);
     return;
   }
-  const backgroundAudio = new voice9.BackgroundAudioPlayer({ ambientSound: { source, volume: 0.3 } });
+  const backgroundAudio = new voice10.BackgroundAudioPlayer({ ambientSound: { source, volume: 0.3 } });
   ctx.addShutdownCallback(() => backgroundAudio.close());
-  session.once(voice9.AgentSessionEventTypes.Close, () => {
+  session.once(voice10.AgentSessionEventTypes.Close, () => {
     void backgroundAudio.close();
   });
   await backgroundAudio.start({ room: ctx.room, agentSession: session });

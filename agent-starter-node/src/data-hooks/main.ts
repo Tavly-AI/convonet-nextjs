@@ -2,7 +2,12 @@ import type { JobContext, SessionReport } from '@livekit/agents';
 import { voice } from '@livekit/agents';
 import type { CallRecordDatabaseData } from '../../../app/api/livekit/sessionReport/types.ts';
 import type { RuntimeAgentConfig } from "../ingestion/get-agent-config";
-import { webhook_global_level_webhooks_call_ended_action, webhook_global_level_webhooks_chat_ended_action } from '../webhooks/agent-and-global-webhook-handler.ts';
+import {
+    webhook_global_level_webhooks_analyzed_action,
+    webhook_global_level_webhooks_call_ended_action,
+    webhook_global_level_webhooks_chat_ended_action,
+    webhook_global_level_webhooks_transcript_updated_action,
+} from '../webhooks/agent-and-global-webhook-handler.ts';
 
 type SessionDataHooksOptions = {
     ctx: JobContext;
@@ -16,18 +21,20 @@ export function registerSessionDataHooks({ ctx, session, agentConfig }: SessionD
     const callType = deriveCallType(ctx);
     const { fromNumber, toNumber } = derivePhoneNumbers(ctx, callType);
 
+    webhook_global_level_webhooks_transcript_updated_client({ ctx, session, agentConfig }, callType);
+
     // https://docs.livekit.io/deploy/observability/data/#session-reports
     ctx.addShutdownCallback(async () => {
         try {
             const report: SessionReport = ctx.makeSessionReport(session);
-            if (agentConfig.channel === 'chat') {
-                await webhook_global_level_webhooks_chat_ended_action(report, agentConfig.id, agentConfig);
-            } else {
-                await webhook_global_level_webhooks_call_ended_action({ report, agentId: agentConfig.id, agentConfig, callType, fromNumber, toNumber });
-            }
+            const ended = agentConfig.channel === 'chat'
+                ? await webhook_global_level_webhooks_chat_ended_action(report, agentConfig.id, agentConfig)
+                : await webhook_global_level_webhooks_call_ended_action({ report, agentId: agentConfig.id, agentConfig, callType, fromNumber, toNumber });
             const reportJson = voice.sessionReportToJSON(report);
-
-            await sendSessionReport(reportJson, agentConfig.id, ctx, callType, fromNumber, toNumber);
+            const result = await sendSessionReport(reportJson, agentConfig.id, ctx, callType, fromNumber, toNumber);
+            if (ended && result?.derived_call_analysis) {
+                await webhook_global_level_webhooks_analyzed_action(agentConfig, ended, result.derived_call_analysis);
+            }
         } catch (error) {
             console.error('Failed to send LiveKit session report to Next.js', error);
         }
@@ -52,6 +59,7 @@ async function sendSessionReport(report: Record<string, unknown>, agentId: strin
     console.info("Session report response from Next.js", { jobId: ctx.job.id, status: response.status, });
 
     if (!response.ok) { throw new Error(`Observability ingestion failed (${response.status}): ${await response.text()}`); }
+    return await response.json() as { received: true; derived_call_analysis?: NonNullable<CallRecordDatabaseData["call_analysis"]>; };
 }
 
 // derivations
@@ -76,4 +84,26 @@ function derivePhoneNumbers(ctx: JobContext, callType: CallRecordDatabaseData["c
 
     if (callType === "inbound") { return { fromNumber: phoneNumber, toNumber: trunkPhoneNumber, }; }
     return { fromNumber: trunkPhoneNumber, toNumber: phoneNumber };
+}
+
+// global & agent webhook resolve
+function webhook_global_level_webhooks_transcript_updated_client({ ctx, session, agentConfig }: SessionDataHooksOptions, callType: NonNullable<CallRecordDatabaseData["call_type"]>,) {
+    const startedAt = session._startedAt ?? Date.now();
+
+    session.on(voice.AgentSessionEventTypes.ConversationItemAdded, ({ item, createdAt }) => {
+        if (item.type !== 'message' || (item.role !== 'user' && item.role !== 'assistant')) return;
+
+        const report = voice.createSessionReport({
+            jobId: ctx.job.id,
+            roomId: ctx.job.room?.sid ?? '',
+            room: ctx.room.name ?? '',
+            options: session.sessionOptions,
+            events: [],
+            chatHistory: session.history.copy(),
+            startedAt,
+            timestamp: createdAt,
+        });
+
+        void webhook_global_level_webhooks_transcript_updated_action(report, agentConfig, callType, 'ongoing',);
+    });
 }

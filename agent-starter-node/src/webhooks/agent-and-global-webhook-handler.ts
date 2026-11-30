@@ -7,6 +7,9 @@ import type { webhook_global_level_webhooks_call_ended, webhook_global_level_web
 import { deriveCallType } from "../data-hooks/main.ts";
 
 import type {
+    webhook_global_level_webhooks_call_analyzed,
+    webhook_global_level_webhooks_chat_analyzed,
+    webhook_global_level_webhooks_transcript_updated,
     webhook_global_level_webhooks_transfer_started,
     webhook_global_level_webhooks_transfer_bridged,
     webhook_global_level_webhooks_transfer_cancelled,
@@ -58,7 +61,7 @@ export async function webhook_global_level_webhooks_call_started_action(ctx: Job
 }
 
 
-export async function webhook_global_level_webhooks_call_ended_action({ report, agentId, agentConfig, callType, fromNumber, toNumber, }: { report: SessionReport; agentId: string; agentConfig: RuntimeAgentConfig; callType: CallRecordDatabaseData["call_type"]; fromNumber: string | null; toNumber: string | null; }): Promise<void> {
+export async function webhook_global_level_webhooks_call_ended_action({ report, agentId, agentConfig, callType, fromNumber, toNumber, }: { report: SessionReport; agentId: string; agentConfig: RuntimeAgentConfig; callType: CallRecordDatabaseData["call_type"]; fromNumber: string | null; toNumber: string | null; }): Promise<webhook_global_level_webhooks_call_ended | undefined> {
 
     const callId = report.room;
     if (!callId) return;
@@ -96,8 +99,73 @@ export async function webhook_global_level_webhooks_call_ended_action({ report, 
         };
 
         await sendWebhook(agentConfig, payload);
+        return payload;
     } catch (error) {
         console.warn("Failed to send call_ended webhook", { callId, error });
+        return undefined;
+    }
+}
+
+export async function webhook_global_level_webhooks_transcript_updated_action(report: SessionReport, agentConfig: RuntimeAgentConfig, callType: NonNullable<CallRecordDatabaseData["call_type"]>, callStatus: "ongoing" | "ended",): Promise<void> {
+    const sessionId = report.room;
+    if (!sessionId) return;
+
+    try {
+        const sessionReport = {
+            agentId: agentConfig.id,
+            callType,
+            report: voice.sessionReportToJSON(report),
+        };
+        if (!checkIsSessionReportPayload(sessionReport)) { throw new Error("Invalid LiveKit session report"); }
+
+        const { transcript, transcript_object, transcript_with_tool_calls } = deriveTranscript(sessionReport.report.chat_history.items);
+        const event = { event: "transcript_updated" as const, event_timestamp: Date.now() };
+        if (agentConfig.channel === "chat") {
+            const { data_storage_setting } = agentConfig.config;
+            const chat = {
+                chat_id: sessionId,
+                chat_type: "api_chat" as const,
+                agent_id: agentConfig.id,
+                agent_name: agentConfig.name,
+                start_timestamp: report.startedAt,
+                transcript: transcript ?? "",
+                message_with_tool_calls: transcript_with_tool_calls ?? [],
+                chat_cost: { product_costs: [], combined_cost: 0 },
+                ...(data_storage_setting !== undefined && { data_storage_setting }),
+            };
+
+            await sendWebhook(agentConfig, {
+                ...event,
+                chat: callStatus === "ended"
+                    ? { ...chat, chat_status: "ended", end_timestamp: report.timestamp }
+                    : { ...chat, chat_status: "ongoing" },
+            });
+            return;
+        }
+
+        const call = {
+            call_id: sessionId,
+            agent_id: agentConfig.id,
+            agent_name: agentConfig.name,
+            call_type: callType,
+            start_timestamp: report.startedAt,
+            transcript: transcript ?? "",
+            transcript_object: transcript_object ?? [],
+            transcript_with_tool_calls: transcript_with_tool_calls ?? [],
+        };
+        const payload: webhook_global_level_webhooks_transcript_updated = {
+            ...event,
+            call: callStatus === "ended" ? {
+                ...call,
+                call_status: "ended",
+                end_timestamp: report.timestamp,
+                duration_ms: report.duration ?? Math.max(0, report.timestamp - report.startedAt),
+            } : { ...call, call_status: "ongoing" },
+        };
+
+        await sendWebhook(agentConfig, payload);
+    } catch (error) {
+        console.warn("Failed to send transcript_updated webhook", { sessionId, error });
     }
 }
 
@@ -129,7 +197,7 @@ export async function webhook_global_level_webhooks_chat_started_action(ctx: Job
     }
 }
 
-export async function webhook_global_level_webhooks_chat_ended_action(report: SessionReport, agentId: string, agentConfig: RuntimeAgentConfig): Promise<void> {
+export async function webhook_global_level_webhooks_chat_ended_action(report: SessionReport, agentId: string, agentConfig: RuntimeAgentConfig): Promise<webhook_global_level_webhooks_chat_ended | undefined> {
     const chatId = report.room;
     if (agentConfig.channel !== 'chat' || !chatId) return;
 
@@ -165,8 +233,10 @@ export async function webhook_global_level_webhooks_chat_ended_action(report: Se
         };
 
         await sendWebhook(agentConfig, payload);
+        return payload;
     } catch (error) {
         console.warn('Failed to send chat_ended webhook', { chatId, error });
+        return undefined;
     }
 }
 
@@ -237,13 +307,58 @@ export async function webhook_global_level_webhooks_transfer_action(
     }
 }
 
+export async function webhook_global_level_webhooks_analyzed_action(agentConfig: RuntimeAgentConfig, ended: webhook_global_level_webhooks_call_ended | webhook_global_level_webhooks_chat_ended, analysis: NonNullable<CallRecordDatabaseData["call_analysis"]>,): Promise<void> {
+    const eventTimestamp = Date.now();
+
+    try {
+        if (ended.event === "chat_ended") {
+            await sendWebhook(agentConfig, {
+                event: "chat_analyzed",
+                event_timestamp: eventTimestamp,
+                chat: {
+                    ...ended.chat,
+                    chat_analysis: {
+                        chat_summary: analysis.call_summary,
+                        chat_successful: analysis.call_successful,
+                        user_sentiment: analysis.user_sentiment,
+                        custom_analysis_data: analysis.custom_analysis_data,
+                    },
+                },
+            });
+            return;
+        }
+
+        await sendWebhook(agentConfig, {
+            event: "call_analyzed",
+            event_timestamp: eventTimestamp,
+            call: { ...ended.call, call_analysis: analysis },
+        });
+    } catch (error) {
+        console.warn("Failed to send analyzed webhook", { endedEvent: ended.event, error });
+    }
+}
+
 // MISC CODE
 
-async function sendWebhook(agentConfig: RuntimeAgentConfig, payload: webhook_global_level_webhooks_call_started | webhook_global_level_webhooks_call_ended | webhook_global_level_webhooks_chat_started | webhook_global_level_webhooks_chat_ended | webhook_global_level_webhooks_transfer_started | webhook_global_level_webhooks_transfer_bridged | webhook_global_level_webhooks_transfer_cancelled | webhook_global_level_webhooks_transfer_ended): Promise<void> {
+async function sendWebhook(agentConfig: RuntimeAgentConfig, payload: webhook_global_level_webhooks_call_analyzed | webhook_global_level_webhooks_chat_analyzed | webhook_global_level_webhooks_transcript_updated | webhook_global_level_webhooks_call_started | webhook_global_level_webhooks_call_ended | webhook_global_level_webhooks_chat_started | webhook_global_level_webhooks_chat_ended | webhook_global_level_webhooks_transfer_started | webhook_global_level_webhooks_transfer_bridged | webhook_global_level_webhooks_transfer_cancelled | webhook_global_level_webhooks_transfer_ended): Promise<void> {
+    const { webhook_url, webhook_events, webhook_timeout_ms } = agentConfig.config;
+    const agentUrl = webhook_url?.trim();
 
-    // resolve glboal & agent level webhook-destination-url
-    const destination = agentConfig.config.webhook_url?.trim() || agentConfig.workspace?.globalWebhookUrl?.trim();
-    if (!destination) return;
+    let destination: string;
+    let timeoutMs: number;
+    if (agentUrl) {
+        if (!webhook_events?.some((event) => event === payload.event)) return;
+
+        destination = agentUrl;
+        const hasValidTimeout = Number.isSafeInteger(webhook_timeout_ms) && webhook_timeout_ms > 0 && webhook_timeout_ms <= 30_000;
+        timeoutMs = hasValidTimeout ? webhook_timeout_ms : 10_000;
+    } else {
+        const workspaceUrl = agentConfig.workspace?.globalWebhookUrl?.trim();
+        if (!workspaceUrl) return;
+
+        destination = workspaceUrl;
+        timeoutMs = 5_000;
+    }
 
     const url = new URL(destination.includes("://") ? destination : `https://${destination}`);
     if (url.protocol !== "https:" && url.protocol !== "http:") { throw new Error("Webhook URL must use HTTP or HTTPS"); }
@@ -252,7 +367,7 @@ async function sendWebhook(agentConfig: RuntimeAgentConfig, payload: webhook_glo
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(5_000),
+        signal: AbortSignal.timeout(timeoutMs),
     });
 
     if (!response.ok) { throw new Error(`Webhook ${payload.event} failed: HTTP ${response.status}`); }

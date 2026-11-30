@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { ExternalLinkIcon, SendIcon } from "lucide-react"
+import { useSearchParams } from "next/navigation"
 
 import type {
   WebhookEvent,
@@ -13,6 +14,7 @@ import {
   writeWebhookSettings,
 } from "@/app/agents/_lib/session-storage/agent-session"
 import { OptionGrid } from "@/app/agents/_components/shared/option-grid"
+import { isChatAgentSession } from "@/app/agents/_components/main/agent-session-start-speaker"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -39,9 +41,24 @@ const WEBHOOK_EVENTS: { value: WebhookEvent; label: string; description: string 
     description: "Receive post-call analysis results.",
   },
   {
+    value: "chat_started",
+    label: "Chat Started",
+    description: "Receive an event when a chat begins.",
+  },
+  {
+    value: "chat_ended",
+    label: "Chat Ended",
+    description: "Receive an event when a chat finishes.",
+  },
+  {
+    value: "chat_analyzed",
+    label: "Chat Analyzed",
+    description: "Receive post-chat analysis results.",
+  },
+  {
     value: "transcript_updated",
     label: "Transcript Updated",
-    description: "Receive transcript updates during the call.",
+    description: "Receive transcript updates during a call or chat.",
   },
   {
     value: "transfer_started",
@@ -66,6 +83,10 @@ const WEBHOOK_EVENTS: { value: WebhookEvent; label: string; description: string 
 ]
 
 export function WebhookSettings() {
+  const searchParams = useSearchParams()
+  const isChat = isChatAgentSession(searchParams)
+  const webhookEvents = isChat ? WEBHOOK_EVENTS.filter(({ value }) => value === "transcript_updated" || value.startsWith("chat_")) : WEBHOOK_EVENTS
+
   const [settings, setSettings] = React.useState<WebhookSettingsConfig>(() => {
     const storedSettings = getWebhookSettings()
 
@@ -153,7 +174,7 @@ export function WebhookSettings() {
         description="Choose which events this webhook should receive."
       >
         <OptionGrid
-          options={WEBHOOK_EVENTS}
+          options={webhookEvents}
           values={settings.webhook_events}
           onToggle={toggleEvent}
         />
