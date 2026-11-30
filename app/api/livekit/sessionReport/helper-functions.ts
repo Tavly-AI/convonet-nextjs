@@ -1,4 +1,4 @@
-import type { LiveKitSessionReportPayload } from "./types"
+import type { CallRecordDatabaseData, LiveKitSessionReportPayload } from "./types"
 
 export function calculateLatencyStats(values: number[]) {
     if (values.length === 0) {
@@ -48,4 +48,34 @@ export function checkIsSessionReportPayload(value: unknown): value is LiveKitSes
         && !!report.chat_history
         && typeof report.chat_history === "object"
         && Array.isArray((report.chat_history as Record<string, unknown>).items)
+}
+
+export function deriveTranscript(chatHistory: LiveKitSessionReportPayload["report"]["chat_history"]["items"]): Pick<CallRecordDatabaseData, "transcript" | "transcript_object" | "transcript_with_tool_calls"> {
+  const timeline = chatHistory.flatMap<NonNullable<CallRecordDatabaseData["transcript_with_tool_calls"]>[number]>((item) => {
+    const start_timestamp = Math.round(item.created_at * 1000)
+
+    if (item.type === "function_call" && typeof item.call_id === "string" && typeof item.name === "string" && typeof item.arguments === "string") {
+      return [{ type: "function_call", call_id: item.call_id, name: item.name, arguments: item.arguments, start_timestamp }]
+    }
+    if (item.type === "function_call_output" && typeof item.call_id === "string" && typeof item.name === "string" && typeof item.output === "string") {
+      return [{ type: "function_call_output", call_id: item.call_id, name: item.name, output: item.output, is_error: item.is_error === true, start_timestamp }]
+    }
+    if (item.type === "message" && Array.isArray(item.content) && item.role) {
+      return [{
+        type: "message",
+        role: item.role,
+        content: item.content.filter((value): value is string => typeof value === "string").join(" "),
+        start_timestamp: Math.round((item.metrics?.started_speaking_at ?? item.created_at) * 1000),
+        end_timestamp: Math.round((item.metrics?.stopped_speaking_at ?? item.created_at) * 1000),
+      }]
+    }
+    return []
+  })
+  const messages = timeline.filter((item) => item.type === "message")
+
+  return {
+    transcript: messages.map(({ role, content }) => `${role}: ${content}`).join("\n"),
+    transcript_object: messages,
+    transcript_with_tool_calls: timeline,
+  }
 }

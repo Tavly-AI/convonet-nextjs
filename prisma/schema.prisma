@@ -31,6 +31,7 @@ model Workspace {
   concurrentCallsLimit Int     @default(5)
   concurrencyBillingStartedAt DateTime?
   customVoices  Json?
+  globalWebhookUrl String?
   users         User[]
   apiKeys       ApiKey[]
   analyticsDashboards AnalyticsDashboard[]

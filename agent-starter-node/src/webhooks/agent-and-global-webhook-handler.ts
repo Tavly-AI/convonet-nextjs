@@ -1,10 +1,9 @@
 import { getJobContext, voice, type JobContext, type SessionReport } from "@livekit/agents";
-import { checkIsSessionReportPayload } from "../../../app/api/livekit/sessionReport/helper-functions.ts";
+import { checkIsSessionReportPayload, deriveTranscript } from "../../../app/api/livekit/sessionReport/helper-functions.ts";
 import type { CallRecordDatabaseData } from "../../../app/api/livekit/sessionReport/types.ts";
 import type { RuntimeAgentConfig } from "../ingestion/get-agent-config";
 import type { Session_agent_JobMetadata } from "@/app/agents/_lib/session-storage/session_agent_job_metadata";
 import type { webhook_global_level_webhooks_call_ended, webhook_global_level_webhooks_call_started, webhook_global_level_webhooks_chat_started, webhook_global_level_webhooks_chat_ended } from "./webhook-events-and-types";
-import { deriveTranscript } from "../../../app/api/livekit/sessionReport/route.ts";
 import { deriveCallType } from "../data-hooks/main.ts";
 
 import type {
@@ -242,7 +241,8 @@ export async function webhook_global_level_webhooks_transfer_action(
 
 async function sendWebhook(agentConfig: RuntimeAgentConfig, payload: webhook_global_level_webhooks_call_started | webhook_global_level_webhooks_call_ended | webhook_global_level_webhooks_chat_started | webhook_global_level_webhooks_chat_ended | webhook_global_level_webhooks_transfer_started | webhook_global_level_webhooks_transfer_bridged | webhook_global_level_webhooks_transfer_cancelled | webhook_global_level_webhooks_transfer_ended): Promise<void> {
 
-    const destination = agentConfig.config.webhook_url?.trim();
+    // resolve glboal & agent level webhook-destination-url
+    const destination = agentConfig.config.webhook_url?.trim() || agentConfig.workspace?.globalWebhookUrl?.trim();
     if (!destination) return;
 
     const url = new URL(destination.includes("://") ? destination : `https://${destination}`);

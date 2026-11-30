@@ -3,7 +3,7 @@ import type { AgentSessionAgent } from "../../../app/agents/_lib/session-storage
 
 import type { Session_agent_JobMetadata } from "../../../app/agents/_lib/session-storage/session_agent_job_metadata.ts";
 
-export type RuntimeAgentConfig = Pick<AgentSessionAgent, "channel" | "config" | "llmConfig" | "name"> & { id: NonNullable<AgentSessionAgent["id"]> }
+export type RuntimeAgentConfig = Pick<AgentSessionAgent, "channel" | "config" | "llmConfig" | "name"> & { id: NonNullable<AgentSessionAgent["id"]>; workspace?: { globalWebhookUrl: string | null }; }
 
 export function getAgentIdFromJob(ctx: JobContext): string {
   const simulationAgentId = checkForSimulationAgent(ctx);
@@ -61,5 +61,8 @@ export function resolveDynamicVariables(agent: RuntimeAgentConfig, ctx: JobConte
     return value;
   }
 
-  return replaceVariables(agent) as RuntimeAgentConfig;
+  // resolve only agentConfig
+  const { workspace, ...agentConfig } = agent;
+  const resolved = replaceVariables(agentConfig) as Omit<RuntimeAgentConfig, "workspace">;
+  return workspace === undefined ? resolved : { ...resolved, workspace };
 }

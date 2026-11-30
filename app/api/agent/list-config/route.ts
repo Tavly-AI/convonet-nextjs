@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
                 channel: true,
                 config: true,
                 llmConfig: true,
+                workspace: { select: { globalWebhookUrl: true } },
             },
         })
 
