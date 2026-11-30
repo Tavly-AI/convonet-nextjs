@@ -169,6 +169,8 @@ function FlowCanvas() {
                     e.dataTransfer.dropEffect = "move"
                 }}
                 fitView
+                minZoom={0.25}
+                maxZoom={4}
                 className="bg-zinc-950"
             >
                 <Background variant={BackgroundVariant.Dots} color="#52525b" gap={22} size={1.25} />

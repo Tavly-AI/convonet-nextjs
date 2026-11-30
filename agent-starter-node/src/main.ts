@@ -140,7 +140,12 @@ function registerSpeechSettingsReminders(ctx: Parameters<Parameters<typeof defin
     if (closed || !hasSpoken || session.userState !== 'away' || session.agentState !== 'listening') return;
     if (count >= maxCount) {
       cleanup();
-      session.shutdown();
+      try {
+        session.shutdown();
+        await session.close();
+      } finally {
+        await ctx.deleteRoom();
+      }
       return;
     }
     count++;
@@ -163,7 +168,9 @@ function registerSpeechSettingsReminders(ctx: Parameters<Parameters<typeof defin
     }
     if (event.type === events.AgentStateChanged && event.newState === 'speaking') hasSpoken = true;
     if (hasSpoken && session.userState === 'away' && session.agentState === 'listening') {
-      timer = setTimeout(remind, event.type === events.UserStateChanged ? 0 : interval);
+      timer = setTimeout(() => {
+        void remind().catch((error) => console.warn('[Reminders] Failed to end call:', error));
+      }, event.type === events.UserStateChanged ? 0 : interval);
     }
   }
 
