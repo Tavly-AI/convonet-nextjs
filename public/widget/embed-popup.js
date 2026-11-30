@@ -87,7 +87,6 @@
           const totalStars = parseInt(appConfig.fbStars || "5");
           const handleSubmit = () => {
             onSubmit(rating, comment);
-            onClose();
           };
           return ((0, react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "flex flex-col h-full bg-[#0A0A0B] items-center justify-center p-8 text-center", children: (0, react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex-1 flex flex-col items-center justify-center space-y-6 w-full", children: [(0, react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "space-y-2", children: [(0, react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("h2", { className: "text-2xl font-bold text-white tracking-tight", children: appConfig.fbTitle || "How was your call?" }), (0, react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("p", { className: "text-sm text-white/60 max-w-[240px]", children: appConfig.fbDesc || "We'd love to hear your feedback!" })] }), (0, react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "flex gap-2", children: Array.from({ length: totalStars }).map((_, i) => ((0, react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { onClick: () => setRating(i + 1), className: "transition-transform hover:scale-110 active:scale-95", children: (0, react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_4__["default"], { size: 32, fill: i < rating ? "var(--reacherr-primary, #2563eb)" : "transparent", className: i < rating ? "text-blue-500" : "text-white/20" }) }, i))) }), (0, react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("textarea", { value: comment, onChange: (e) => setChatComment(e.target.value), placeholder: appConfig.fbPlaceholder || "We'd love to hear more...", className: "w-full bg-white/[0.04] border border-white/10 rounded-2xl px-4 py-3 text-white text-sm focus:border-blue-500/40 outline-none min-h-[100px] resize-none" }), (0, react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_button__WEBPACK_IMPORTED_MODULE_2__.Button, { onClick: handleSubmit, className: "text-white px-10 py-6 rounded-full text-lg font-semibold shadow-xl transition-all hover:scale-105 w-full", style: { backgroundColor: "var(--reacherr-primary, #2563eb)" }, children: appConfig.fbBtn || "Submit Feedback" })] }) }));
         }
@@ -334,7 +333,8 @@
               const headers = { 'Content-Type': 'application/json' };
               if (appConfig.apiKey)
                 headers['X-API-KEY'] = appConfig.apiKey;
-              const response = await fetch(`${"https://convonet-nextjs.vercel.app/"}/api/v1/feedback`, {
+              const feedbackUrl = appConfig.feedbackUrl || 'https://convonet-nextjs.vercel.app/api/agent/feedback';
+              const response = await fetch(feedbackUrl, {
                 method: 'POST',
                 headers: headers,
                 body: JSON.stringify({
@@ -349,6 +349,7 @@
             }
             catch (error) {
               console.error("Error submitting Feedback: ", error);
+              alert("Failed to send feedback. Please try again.");
             }
           };
           const width = appConfig.width || _app_config__WEBPACK_IMPORTED_MODULE_1__.APP_CONFIG_DEFAULTS.width;
@@ -82920,7 +82921,7 @@
       const reactRoot = document.createElement('div');
       shadowRoot.appendChild(reactRoot);
       const appConfig = Object.assign(Object.assign({}, _app_config__WEBPACK_IMPORTED_MODULE_4__.APP_CONFIG_DEFAULTS), {
-        agentId: agentIdAttribute, tokenUrl: ds.tokenUrl, apiKey: ds.apiKey, isPreview: ds.isPreview || 'false', primaryColor,
+        agentId: agentIdAttribute, tokenUrl: ds.tokenUrl, feedbackUrl: ds.feedbackUrl, apiKey: ds.apiKey, isPreview: ds.isPreview || 'false', primaryColor,
         bgColor,
         textColor,
         surfaceColor,
