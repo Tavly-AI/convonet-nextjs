@@ -2,6 +2,7 @@
 
 import * as React from "react"
 
+import { AppSidebarClientSwitchWorkspace } from "@/components/app-sidebar-client-switch-workspace"
 import { NavDocuments } from "@/components/nav-documents"
 import { NavMain } from "@/components/nav-main"
 import { NavSecondary } from "@/components/nav-secondary"
@@ -43,12 +44,6 @@ import { COMPANY_LOGO, COMPANY_NAME } from "@/lib/constants"
 import { usePathname } from "next/navigation"
 
 const data1 = {
-  user: {
-    name: "shadcn",
-    email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
-  },
-
   navMain: [
     {
       title: "Home",
@@ -186,11 +181,6 @@ const data1 = {
   ],
   system: [
     {
-      name: "Integrations",
-      url: "#",
-      icon: <WorkflowIcon />,
-    },
-    {
       name: "Billing",
       url: "/dashboard/billing",
       icon: <ReceiptTextIcon />,
@@ -204,11 +194,6 @@ const data1 = {
 }
 
 const data2 = {
-  user: {
-    name: "shadcn",
-    email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
-  },
   goBack: [
     {
       name: "Limits",
@@ -259,6 +244,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        <AppSidebarClientSwitchWorkspace />
       </SidebarHeader>
       <SidebarContent>
         {/* <NavMain items={data1.navMain} /> */}
@@ -278,10 +264,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <NavDocuments title="< GO BACK" items={data2.goBack} />
           </>
         )}
-        <NavSecondary items={data1.navSecondary} className="mt-auto" />
+        {/* <NavSecondary items={data1.navSecondary} className="mt-auto" /> */}
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data1.user || data2.user} />
+        <NavUser />
       </SidebarFooter>
     </Sidebar>
   )

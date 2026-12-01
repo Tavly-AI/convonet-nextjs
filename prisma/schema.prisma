@@ -12,12 +12,14 @@ model User {
   sub   String  @unique
   email String? @unique
   phone String? @unique
-  role  String?
 
   isSuperAdmin Boolean @default(false)
 
   workspaceId String?
   workspace   Workspace? @relation(fields: [workspaceId], references: [id])
+  availableWorkspaces Workspace[] @relation("WorkspaceAccess")
+  createdWorkspaces   Workspace[] @relation("WorkspaceCreator")
+  workspaceMemberships WorkspaceMembershipRoleMap[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -28,11 +30,17 @@ model User {
 model Workspace {
   id            String         @id @default(cuid())
   name          String
+
+  createdById   Int?
+  createdBy     User?          @relation("WorkspaceCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  
   concurrentCallsLimit Int     @default(5)
   concurrencyBillingStartedAt DateTime?
   customVoices  Json?
   globalWebhookUrl String?
   users         User[]
+  usersWithAccess User[] @relation("WorkspaceAccess")
+  memberships   WorkspaceMembershipRoleMap[]
   apiKeys       ApiKey[]
   analyticsDashboards AnalyticsDashboard[]
   agents        Agent[]
@@ -49,6 +57,26 @@ model Workspace {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([createdById])
+}
+
+enum WorkspaceMembershipRole {
+  ADMIN
+  DEVELOPER
+  MEMBER
+}
+
+model WorkspaceMembershipRoleMap {
+  userId      Int
+  workspaceId String
+  role        WorkspaceMembershipRole @default(MEMBER)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([userId, workspaceId])
+  @@index([workspaceId])
 }
 
 model ApiKey {

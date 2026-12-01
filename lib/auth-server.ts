@@ -1,13 +1,27 @@
-"use server"
+import "server-only"
 
-import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
-import { AUTH_TOKEN } from "./constants"
+import { prisma } from "@/lib/prisma"
 
-/** Clears the current session and returns the user to the login page. */
-export async function logout() {
-    const cookieStore = await cookies()
+export async function get_current_work_space_and_check_user_is_admin(userId: number, db: Pick<typeof prisma, "user"> = prisma,) {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      workspace: {
+        select: {
+          id: true,
+          createdById: true,
+          memberships: { where: { userId }, select: { role: true } },
+        },
+      },
+    },
+  })
 
-    cookieStore.delete(AUTH_TOKEN)
-    redirect("/auth/login")
+  const workspace = user?.workspace
+  if (!workspace) return null
+
+  const role = workspace.memberships[0]?.role
+  if (role ? role !== "ADMIN" : workspace.createdById !== userId) return null
+
+  return { id: userId, workspaceId: workspace.id }
 }

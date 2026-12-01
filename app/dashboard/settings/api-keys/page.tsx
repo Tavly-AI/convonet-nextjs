@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation"
 import { getCurrentUserId } from "@/lib/auth"
-import { WorkspaceRole } from "@/lib/enums/roles"
 import { prisma } from "@/lib/prisma"
 import { ApiKeysSettings } from "./_components/api-keys-settings-table"
 import { api_key_db_functions } from "./_lib/api-keys-db-functions"
@@ -11,12 +10,10 @@ export default async function Page() {
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { workspaceId: true, role: true },
+    select: { workspaceId: true },
   })
 
-  if (!user?.workspaceId || user.role !== WorkspaceRole.ADMIN) {
-    return <main className="p-4">Only workspace admins can manage API keys.</main>
-  }
+  if (!user?.workspaceId) { return <main className="p-4">An active workspace is required.</main> }
 
   const keys = await api_key_db_functions({ action: "list" })
 

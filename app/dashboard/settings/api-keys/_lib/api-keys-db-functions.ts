@@ -6,7 +6,6 @@ import { randomBytes } from "node:crypto"
 import { z } from "zod"
 import { Prisma } from "@/generated/prisma/client"
 import { getCurrentUserId } from "@/lib/auth"
-import { WorkspaceRole } from "@/lib/enums/roles"
 import { prisma } from "@/lib/prisma"
 import type { ApiKeyTypes } from "./api-keys-global-types"
 
@@ -43,12 +42,10 @@ async function api_key_db_functions(operation: ApiKeyOperation) {
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { workspaceId: true, role: true },
+    select: { workspaceId: true },
   })
 
-  if (!user?.workspaceId || user.role !== WorkspaceRole.ADMIN) {
-    throw new Error("Only workspace admins can manage API keys.")
-  }
+  if (!user?.workspaceId) { throw new Error("An active workspace is required.") }
 
   const { workspaceId } = user
 

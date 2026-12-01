@@ -1,10 +1,10 @@
 "use server"
 
+import { get_current_work_space_and_check_user_is_admin } from "@/lib/auth-server"
 import { z } from "zod"
 import { Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/lib/prisma"
 import { getCurrentUserId } from "@/lib/auth"
-import { WorkspaceRole } from "@/lib/enums/roles"
 import { BILLING_GLOBAL_CONFIG_VALUES } from "@/app/dashboard/billing/_lib/billing-payment-config"
 import { revalidatePath } from "next/cache"
 
@@ -142,8 +142,8 @@ async function getPurchaseDetails(tx: Prisma.TransactionClient, input: PurchaseI
 
     const userId = await getCurrentUserId()
     if (!userId) throw new Error("Unauthorized")
-    const user = await tx.user.findUnique({ where: { id: userId }, select: { workspaceId: true, role: true } })
-    if (!user?.workspaceId || user.role !== WorkspaceRole.ADMIN) { throw new Error("Only workspace admins can change concurrency.") }
+    const user = await get_current_work_space_and_check_user_is_admin(userId, tx)
+    if (!user) { throw new Error("Only workspace admins can perform this action.") }
 
     const workspaceId = user.workspaceId
     const monthlyName = `concurrency:${workspaceId}:monthly`

@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/prisma"
-import { WorkspaceRole } from "@/lib/enums/roles"
 import { OAuth2Client } from "google-auth-library"
 import jwt from "jsonwebtoken"
 import { cookies } from "next/headers"
@@ -9,6 +8,12 @@ import { AUTH_TOKEN } from "@/lib/constants"
 const ONE_MONTH_SECONDS = 60 * 60 * 24 * 30
 const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
 const jwtSecret = process.env.JWT_SECRET
+
+export type JwtLoginPayload = {
+    userId: number
+    name: string
+    email: string
+}
 
 export async function POST(request: Request) {
     if (!googleClientId || !jwtSecret) {
@@ -22,22 +27,49 @@ export async function POST(request: Request) {
         const { credential } = (await request.json()) as { credential?: unknown }
         const googleUser = await verifyGoogleCredential(credential, googleClientId)
 
-        const user = await prisma.user.upsert({
-            where: { sub: googleUser.sub },
-            update: { email: googleUser.email },
-            create: {
-                sub: googleUser.sub,
-                email: googleUser.email,
+        const user = await prisma.$transaction(async (tx) => {
+            const existingUser = await tx.user.findUnique({
+                where: { sub: googleUser.sub },
+                select: { id: true },
+            })
 
-                // add default workspace onCreate
-                role: WorkspaceRole.ADMIN,
-                workspace: {
-                    create: { name: "My Workspace" },
+            // handle login
+            if (existingUser) {
+                return tx.user.update({
+                    where: { id: existingUser.id },
+                    data: { email: googleUser.email },
+                })
+            }
+
+            // handle signups
+            const newUser = await tx.user.create({
+                data: {
+                    sub: googleUser.sub,
+                    email: googleUser.email,
+                    createdWorkspaces: {
+                        create: { name: "My Workspace" },
+                    },
                 },
-            },
+                include: { createdWorkspaces: { select: { id: true } } },
+            })
+
+            const workspaceId = newUser.createdWorkspaces[0].id
+            return tx.user.update({
+                where: { id: newUser.id },
+                data: {
+                    workspaceId,
+                    workspaceMemberships: {
+                        create: { workspaceId, role: "ADMIN" },
+                    },
+                },
+            })
         })
 
-        const token = jwt.sign({ userId: user.id }, jwtSecret, {
+        const token = jwt.sign({
+            userId: user.id,
+            name: googleUser.email.split("@")[0],
+            email: googleUser.email,
+        } satisfies JwtLoginPayload, jwtSecret, {
             expiresIn: "30d",
         })
 

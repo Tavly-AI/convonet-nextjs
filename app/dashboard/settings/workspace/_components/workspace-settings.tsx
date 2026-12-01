@@ -3,13 +3,7 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import {
-  addWorkspaceMember,
-  deleteWorkspace,
-  removeWorkspaceMember,
-  updateMemberRole,
-  updateWorkspaceName,
-} from "../actions"
+import { runDashboardWorkspaceSettingsAndSidebarAction } from "../actions"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -57,10 +51,11 @@ type WorkspaceSettingsProps = {
   workspace: {
     id: string
     name: string
+    createdById: number | null
     users: {
       id: number
+      role: `${WorkspaceRole}`
       email: string | null
-      role: string | null
     }[]
   }
   currentUserId: number
@@ -79,7 +74,6 @@ export function WorkspaceSettings({
   const [isPending, startTransition] = useTransition()
   const [name, setName] = useState(workspace.name)
   const [email, setEmail] = useState("")
-  const [inviteRole, setInviteRole] = useState(WorkspaceRole.MEMBER)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
@@ -97,33 +91,32 @@ export function WorkspaceSettings({
   return (
     <Tabs
       defaultValue="general"
-      orientation="vertical"
-      className="min-h-[calc(100svh-var(--header-height)-2rem)] flex-col gap-3 md:flex-row"
+      className="min-h-[calc(100svh-var(--header-height)-3rem)] min-w-0 gap-5 rounded-xl bg-card p-4 ring-1 ring-foreground/10 md:p-5"
     >
-      <aside className="shrink-0 rounded-xl bg-card ring-1 ring-foreground/10 md:w-56">
-        <div className="px-4 pt-4 text-xs font-medium text-muted-foreground">
-          Workspace
-        </div>
-        <TabsList className="w-full items-stretch justify-start gap-3 bg-transparent p-3 max-md:flex-row! max-md:overflow-x-auto md:flex-col">
-          <TabsTrigger value="general" className="max-md:w-auto! md:w-full">
-            <HexagonIcon />
-            General
-          </TabsTrigger>
-          <TabsTrigger value="users" className="max-md:w-auto! md:w-full">
-            <UsersIcon />
-            Users
-          </TabsTrigger>
-          <TabsTrigger value="roles" className="max-md:w-auto! md:w-full">
-            <UserCogIcon />
-            Roles
-          </TabsTrigger>
-        </TabsList>
-      </aside>
+      <header className="min-w-0">
+        <h1 className="text-lg font-medium">Workspace settings</h1>
+        <p className="mt-1 truncate text-sm text-muted-foreground">{workspace.name}</p>
+      </header>
 
-      <section className="min-w-0 flex-1 rounded-xl bg-card p-4 ring-1 ring-foreground/10 md:p-5">
+      <TabsList aria-label="Workspace settings" className="max-w-full">
+        <TabsTrigger value="general" className="px-2.5">
+          <HexagonIcon />
+          General
+        </TabsTrigger>
+        <TabsTrigger value="users" className="px-2.5">
+          <UsersIcon />
+          Users
+        </TabsTrigger>
+        <TabsTrigger value="roles" className="px-2.5">
+          <UserCogIcon />
+          Roles
+        </TabsTrigger>
+      </TabsList>
+
+      <div className="min-w-0 flex-1 border-t pt-5">
         <TabsContent value="general" className="flex flex-col gap-6">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-lg font-medium">General</h1>
+            <h2 className="font-medium">General</h2>
             <Sheet open={deleteOpen} onOpenChange={setDeleteOpen}>
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="outline" size="icon" />}>
@@ -151,7 +144,7 @@ export function WorkspaceSettings({
                     onClick={() =>
                       startTransition(async () => {
                         try {
-                          await deleteWorkspace()
+                          await runDashboardWorkspaceSettingsAndSidebarAction("deleteWorkspace")
                           router.replace("/dashboard")
                         } catch (error) {
                           toast.error(
@@ -169,10 +162,10 @@ export function WorkspaceSettings({
           </div>
 
           <form
-            className="grid max-w-2xl gap-5"
+            className="grid max-w-xl gap-5 rounded-xl border p-4 sm:p-5"
             onSubmit={(event) => {
               event.preventDefault()
-              runAction(() => updateWorkspaceName(name), "Workspace updated.")
+              runAction(() => runDashboardWorkspaceSettingsAndSidebarAction("updateWorkspaceName", name), "Workspace updated.")
             }}
           >
             <div className="grid gap-2">
@@ -187,9 +180,9 @@ export function WorkspaceSettings({
             </div>
             <div className="grid gap-1">
               <Label>Workspace ID</Label>
-              <p id="workspace-id" className="text-sm text-muted-foreground">
+              <code id="workspace-id" className="w-fit max-w-full rounded-md bg-muted px-2 py-1 text-xs break-all text-muted-foreground">
                 {workspace.id}
-              </p>
+              </code>
             </div>
             <Button type="submit" className="w-fit" disabled={isPending || name === workspace.name}>
               Save
@@ -199,7 +192,7 @@ export function WorkspaceSettings({
 
         <TabsContent value="users" className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-lg font-medium">Users</h1>
+            <h2 className="font-medium">Users</h2>
             <Sheet open={inviteOpen} onOpenChange={setInviteOpen}>
               <SheetTrigger render={<Button type="button" variant="outline" />}>
                 <PlusIcon />
@@ -218,7 +211,11 @@ export function WorkspaceSettings({
                     event.preventDefault()
                     startTransition(async () => {
                       try {
-                        await addWorkspaceMember(email, inviteRole)
+                        const { error } = await runDashboardWorkspaceSettingsAndSidebarAction("addWorkspaceMember", email)
+                        if (error) {
+                          toast.error(error)
+                          return
+                        }
                         setEmail("")
                         setInviteOpen(false)
                         toast.success("Member added.")
@@ -240,75 +237,47 @@ export function WorkspaceSettings({
                       required
                     />
                   </div>
-                  <div className="grid gap-2">
-                    <Label>Role</Label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {roleEntries.map(([value, role]) => (
-                        <Button
-                          key={value}
-                          type="button"
-                          variant={inviteRole === value ? "secondary" : "outline"}
-                          onClick={() => setInviteRole(value)}
-                        >
-                          {role.label}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
                   <Button type="submit" disabled={isPending}>Add member</Button>
                 </form>
               </SheetContent>
             </Sheet>
           </div>
 
-          <div className="overflow-hidden rounded-lg border">
+          <div className="min-w-0 overflow-hidden rounded-xl border">
             <Table>
-              <TableHeader className="bg-muted/50">
+              <TableHeader className="bg-muted/60">
                 <TableRow>
-                  <TableHead>Email</TableHead>
+                  <TableHead className="h-12 pl-4">Email</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead className="w-12"><span className="sr-only">Actions</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {workspace.users.map((member) => {
-                  const role = WORKSPACE_ROLES[member.role as WorkspaceRole]
                   const isCurrentUser = member.id === currentUserId
 
                   return (
                     <TableRow key={member.id}>
-                      <TableCell>
+                      <TableCell className="h-14 pl-4 font-medium">
                         <div className="flex items-center gap-2">
                           <span>{member.email ?? "No email"}</span>
                           {isCurrentUser && <Badge variant="secondary">You</Badge>}
                         </div>
                       </TableCell>
-                      <TableCell><Badge variant="secondary">{role?.label ?? "Member"}</Badge></TableCell>
-                      <TableCell>
-                        {!isCurrentUser && (
+                      <TableCell><Badge variant="secondary">{WORKSPACE_ROLES[member.role]?.label ?? "Member"}</Badge></TableCell>
+                      <TableCell className="w-12 text-right">
+                        {!isCurrentUser && member.id !== workspace.createdById && (
                           <DropdownMenu>
                             <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
                               <EllipsisIcon />
                               <span className="sr-only">Member actions</span>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              {roleEntries.map(([value, item]) => (
-                                <DropdownMenuItem
-                                  key={value}
-                                  disabled={member.role === value || isPending}
-                                  onClick={() => runAction(
-                                    () => updateMemberRole(member.id, value),
-                                    "Member role updated."
-                                  )}
-                                >
-                                  Set as {item.label}
-                                </DropdownMenuItem>
-                              ))}
                               <DropdownMenuItem
                                 variant="destructive"
                                 disabled={isPending}
                                 onClick={() => runAction(
-                                  () => removeWorkspaceMember(member.id),
+                                  () => runDashboardWorkspaceSettingsAndSidebarAction("removeWorkspaceMember", member.id),
                                   "Member removed."
                                 )}
                               >
@@ -328,33 +297,33 @@ export function WorkspaceSettings({
 
         <TabsContent value="roles" className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-lg font-medium">Roles</h1>
+            <h2 className="font-medium">Roles</h2>
             <Button type="button" variant="outline" disabled><PlusIcon />Add role</Button>
           </div>
-          <div className="overflow-hidden rounded-lg border">
+          <div className="min-w-0 overflow-hidden rounded-xl border">
             <Table>
-              <TableHeader className="bg-muted/50">
+              <TableHeader className="bg-muted/60">
                 <TableRow>
-                  <TableHead>Role</TableHead>
+                  <TableHead className="h-12 pl-4">Role</TableHead>
                   <TableHead>Description</TableHead>
-                  <TableHead>Type</TableHead>
+                  <TableHead className="pr-4">Type</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {roleEntries.map(([value, role]) => (
                   <TableRow key={value}>
-                    <TableCell className="font-medium">{role.label}</TableCell>
-                    <TableCell className="min-w-96 whitespace-normal text-muted-foreground">
+                    <TableCell className="h-14 pl-4 font-medium">{role.label}</TableCell>
+                    <TableCell className="min-w-40 whitespace-normal text-muted-foreground sm:min-w-64">
                       {role.description}
                     </TableCell>
-                    <TableCell>{role.type}</TableCell>
+                    <TableCell className="pr-4 text-muted-foreground">{role.type}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
         </TabsContent>
-      </section>
+      </div>
     </Tabs>
   )
 }

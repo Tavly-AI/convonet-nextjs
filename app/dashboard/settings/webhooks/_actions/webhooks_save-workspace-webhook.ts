@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache"
 import { getCurrentUserId } from "@/lib/auth"
-import { WorkspaceRole } from "@/lib/enums/roles"
 import { prisma } from "@/lib/prisma"
 
 export async function webhook_db_saveWorkspaceWebhook(value: string) {
@@ -11,11 +10,9 @@ export async function webhook_db_saveWorkspaceWebhook(value: string) {
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { workspaceId: true, role: true },
+    select: { workspaceId: true },
   })
-  if (!user?.workspaceId || user.role !== WorkspaceRole.ADMIN) {
-    return { error: "Only workspace admins can manage webhooks." }
-  }
+  if (!user?.workspaceId) { return { error: "An active workspace is required." } }
 
   if (typeof value !== "string") return { error: "Enter a valid webhook URL." }
 
