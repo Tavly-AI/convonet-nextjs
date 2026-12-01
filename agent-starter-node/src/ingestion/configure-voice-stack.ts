@@ -25,18 +25,21 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
     // ============================================================
 
     const model = agentConfig.llmConfig.model.trim() || "gpt-4.1";
-    const temperature = agentConfig.llmConfig.model_temperature ?? 0;
+    const temperature = agentConfig.llmConfig.model_temperature ?? 0.2;
+
+    // Keep the runtime temperature between 0.2 and 0.8, even at the slider extremes.
+    const boundedTemprature = Number.isFinite(temperature) ? Math.max(0.2, Math.min(0.8, temperature)) : 0.2;
 
     let llm;
 
     if (model.startsWith("gpt-")) {
-        llm = new openai.responses.LLM({ model, temperature, maxOutputTokens: 512 });
+        llm = new openai.responses.LLM({ model, temperature: boundedTemprature, maxOutputTokens: 512 });
     } else if (model.startsWith("claude-")) {
-        llm = new anthropic.LLM({ model, temperature });
+        llm = new anthropic.LLM({ model, temperature: boundedTemprature });
     } else if (model.startsWith("gemini-")) {
-        llm = new google.LLM({ model, temperature });
+        llm = new google.LLM({ model, temperature: boundedTemprature });
     } else {
-        llm = openai.LLM.withGroq({ model: "openai/gpt-oss-120b", temperature });
+        llm = openai.LLM.withGroq({ model: "openai/gpt-oss-120b", temperature: boundedTemprature });
     }
 
     // ============================================================
