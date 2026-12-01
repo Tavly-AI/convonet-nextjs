@@ -2,6 +2,7 @@
 
 import { get_current_work_space_and_check_user_is_admin } from "@/lib/auth-server"
 import { getCurrentUserId } from "@/lib/auth"
+import { WorkspaceRole } from "@/lib/enums/roles"
 import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 
@@ -59,18 +60,32 @@ async function updateWorkspaceName(name: string) {
   revalidatePath(workspacePath)
 }
 
-async function addWorkspaceMember(email: string) {
+async function addWorkspaceMember(email: string, role: WorkspaceRole) {
   const user = await requireWorkspaceAdmin()
+  if (!Object.values(WorkspaceRole).includes(role)) return { error: "Select a valid role." }
+
   const member = await prisma.user.findUnique({
     where: { email: email.trim().toLowerCase() },
-    select: { id: true },
+    select: {
+      id: true,
+      createdWorkspaces: { where: { id: user.workspaceId }, select: { id: true } },
+    },
   })
 
   if (!member) return { error: "No account exists for this email." }
+  if (member.createdWorkspaces.length) return { error: "The workspace creator already has access." }
 
   await prisma.user.update({
     where: { id: member.id },
-    data: { availableWorkspaces: { connect: { id: user.workspaceId } } },
+    data: {
+      availableWorkspaces: { connect: { id: user.workspaceId } },
+      workspaceMemberships: {
+        connectOrCreate: {
+          where: { userId_workspaceId: { userId: member.id, workspaceId: user.workspaceId } },
+          create: { workspaceId: user.workspaceId, role },
+        },
+      },
+    },
   })
   revalidatePath(workspacePath)
   return { error: null }

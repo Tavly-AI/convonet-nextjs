@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { runDashboardWorkspaceSettingsAndSidebarAction } from "../actions"
+import { WebsiteCustomDropdown } from "@/components/custom/website-custom-dropdown"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -74,6 +75,7 @@ export function WorkspaceSettings({
   const [isPending, startTransition] = useTransition()
   const [name, setName] = useState(workspace.name)
   const [email, setEmail] = useState("")
+  const [inviteRole, setInviteRole] = useState(WorkspaceRole.MEMBER)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
@@ -211,12 +213,13 @@ export function WorkspaceSettings({
                     event.preventDefault()
                     startTransition(async () => {
                       try {
-                        const { error } = await runDashboardWorkspaceSettingsAndSidebarAction("addWorkspaceMember", email)
+                        const { error } = await runDashboardWorkspaceSettingsAndSidebarAction("addWorkspaceMember", email, inviteRole)
                         if (error) {
                           toast.error(error)
                           return
                         }
                         setEmail("")
+                        setInviteRole(WorkspaceRole.MEMBER)
                         setInviteOpen(false)
                         toast.success("Member added.")
                       } catch (error) {
@@ -235,6 +238,17 @@ export function WorkspaceSettings({
                       onChange={(event) => setEmail(event.target.value)}
                       placeholder="name@company.com"
                       required
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="member-role">Role</Label>
+                    <WebsiteCustomDropdown
+                      id="member-role"
+                      label="Roles"
+                      value={inviteRole}
+                      onValueChange={(value) => setInviteRole(value as WorkspaceRole)}
+                      options={roleEntries.map(([value, role]) => ({ value, label: role.label }))}
+                      disabled={isPending}
                     />
                   </div>
                   <Button type="submit" disabled={isPending}>Add member</Button>
