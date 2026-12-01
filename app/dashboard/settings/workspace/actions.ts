@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache"
 const workspacePath = "/dashboard/settings/workspace"
 
 const workspaceActions = {
+  createWorkspace,
   updateWorkspaceName,
   addWorkspaceMember,
   removeWorkspaceMember,
@@ -126,6 +127,36 @@ async function deleteWorkspace() {
     }),
     prisma.workspace.delete({ where: { id: user.workspaceId } }),
   ])
+}
+
+async function createWorkspace() {
+  const userId = await getCurrentUserId()
+  if (!userId) throw new Error("Unauthorized")
+
+  await prisma.$transaction(async (tx) => {
+    const user = await tx.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { workspaceId: true, workspace: { select: { createdById: true } } },
+    })
+    const workspace = await tx.workspace.create({
+      data: {
+        name: "My Workspace",
+        createdById: userId,
+        memberships: { create: { userId, role: WorkspaceRole.ADMIN } },
+      },
+      select: { id: true },
+    })
+
+    await tx.user.update({
+      where: { id: userId, workspaceId: user.workspaceId },
+      data: {
+        workspace: { connect: { id: workspace.id } },
+        ...(user.workspaceId && user.workspace?.createdById !== userId
+          ? { availableWorkspaces: { connect: { id: user.workspaceId } } }
+          : {}),
+      },
+    })
+  })
 }
 
 async function switchWorkspace(workspaceId: string) {

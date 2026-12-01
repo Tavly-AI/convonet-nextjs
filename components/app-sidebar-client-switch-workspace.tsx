@@ -23,6 +23,7 @@ function WorkspaceBadge({ name }: { name?: string }) {
 export function AppSidebarClientSwitchWorkspace() {
     const [open, setOpen] = useState(false)
     const [error, setError] = useState("")
+    const [isCreating, setIsCreating] = useState(false)
     const [isPending, startTransition] = useTransition()
 
     const pathname = usePathname()
@@ -72,6 +73,20 @@ export function AppSidebarClientSwitchWorkspace() {
         })
     }
 
+    function handleWorkspaceCreate() {
+        setError("")
+        setIsCreating(true)
+        startTransition(async () => {
+            try {
+                await runDashboardWorkspaceSettingsAndSidebarAction("createWorkspace")
+                window.location.assign("/dashboard/agents")
+            } catch {
+                setError("Unable to create a workspace. Try again.")
+                setIsCreating(false)
+            }
+        })
+    }
+
     return (
         <Popover open={open} onOpenChange={handlePopoverOpenChange}>
             <PopoverTrigger render={<Button variant="outline" className="h-auto w-full justify-start gap-3.5 rounded-xl bg-sidebar-accent/40 px-3.5 py-3 aria-expanded:bg-sidebar-accent" />}>
@@ -92,7 +107,7 @@ export function AppSidebarClientSwitchWorkspace() {
                                     variant={selected ? "secondary" : "ghost"}
                                     className="h-auto w-full justify-start gap-3.5 rounded-md px-3 py-3"
                                     aria-current={selected || undefined}
-                                    disabled={isPending}
+                                    disabled={isPending || isCreating}
                                     onClick={() => handleWorkspaceSelect(workspace.id)}
                                 >
                                     <WorkspaceBadge name={workspace.name} />
@@ -108,10 +123,10 @@ export function AppSidebarClientSwitchWorkspace() {
                         {data ? "No workspaces available." : "Loading workspaces…"}
                     </p>
                 )}
-                {isPending && <p role="status" className="px-2 text-muted-foreground">Switching workspace…</p>}
+                {(isPending || isCreating) && <p role="status" className="px-2 text-muted-foreground">{isCreating ? "Creating workspace…" : "Switching workspace…"}</p>}
                 {error && <p role="alert" className="px-2 text-destructive">{error}</p>}
                 <div className="border-t pt-2">
-                    <Button variant="ghost" className="h-auto w-full justify-start gap-2 px-3 py-1.5" disabled>
+                    <Button variant="ghost" className="h-auto w-full justify-start gap-2 px-3 py-1.5" disabled={isPending || isCreating} onClick={handleWorkspaceCreate}>
                         <PlusIcon aria-hidden />
                         Add another workspace
                     </Button>
