@@ -154,7 +154,7 @@ export const batchCallInngestTaskProcess = batchCallInngestClient.createFunction
         // ===============================================================
 
         concurrency: {
-            limit: 100,
+            limit: 10,
             key: "event.data.workspaceId",
         },
 
