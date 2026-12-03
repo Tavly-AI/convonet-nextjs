@@ -1,4 +1,4 @@
-import { DisconnectReason, ParticipantInfo_Kind } from "@livekit/protocol"
+import { DisconnectReason, EgressStatus, ParticipantInfo_Kind } from "@livekit/protocol"
 import { NextResponse } from "next/server"
 import { type WebhookEvent, WebhookReceiver } from "livekit-server-sdk"
 
@@ -17,6 +17,8 @@ export async function POST(request: Request) {
 
     try {
         const event = await new WebhookReceiver(apiKey, apiSecret).receive(await request.text(), request.headers.get("authorization") ?? undefined)
+
+        if (await handle_CallRecord_update_db_egress_startedAt_action(event)) { return NextResponse.json({ received: true }) }
 
         const callStatus = deriveCallStatus(event)
         const disconnectReason = deriveDisconnectReason(event)
@@ -109,3 +111,23 @@ function deriveDisconnectReason(event: WebhookEvent): NonNullable<CallRecordData
     }
 }
 
+
+async function handle_CallRecord_update_db_egress_startedAt_action(event: WebhookEvent,): Promise<boolean> {
+    const { egressInfo } = event
+
+    if (event.event !== "egress_updated" || egressInfo?.status !== EgressStatus.EGRESS_ACTIVE) { return false }
+
+    const { egressId, roomName, updatedAt } = egressInfo
+    const activeAt = updatedAt > BigInt(0) ? updatedAt / BigInt(1_000_000_000) : null
+
+    if (roomName && activeAt !== null) {
+        await prisma.callRecord.updateMany({
+            where: { call_id: roomName, egress_started_at: null },
+            data: { egress_started_at: activeAt },
+        })
+    }
+
+    console.info("LiveKit egress active update", { egressId, roomName, activeAt: activeAt === null ? null : Number(activeAt), })
+
+    return true
+}

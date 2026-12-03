@@ -416,6 +416,7 @@ model CallRecord {
   data_storage_setting          String?
   opt_in_signed_url            Boolean?
   start_timestamp              BigInt?
+  egress_started_at            BigInt?   // Unix epoch seconds
   end_timestamp                BigInt?
   transfer_end_timestamp       BigInt?
   duration_ms                  Int?
