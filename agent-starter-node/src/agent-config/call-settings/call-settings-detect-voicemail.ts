@@ -1,4 +1,5 @@
 import { type JobContext, voice } from '@livekit/agents';
+import type { CallRecordDisconnectionReason } from '../../../../app/api/livekit/sessionReport/types.ts';
 import type { RuntimeAgentConfig } from '../../ingestion/get-agent-config.ts';
 
 export function registerCallSettingsDetectVoicemail(ctx: JobContext, session: voice.AgentSession, { channel, config }: RuntimeAgentConfig,): void {
@@ -62,7 +63,7 @@ export function registerCallSettingsDetectVoicemail(ctx: JobContext, session: vo
         } catch (error) {
             if (!closed) console.warn('[Voicemail] Failed:', error);
         } finally {
-            if (handlingVoicemail && !closed) session.shutdown({ drain: false });
+            if (handlingVoicemail && !closed) session.shutdown({ drain: false, reason: 'voicemail_reached' satisfies CallRecordDisconnectionReason });
             await cleanup();
         }
     }
@@ -82,7 +83,7 @@ async function resolveCallSettingsIvrDetection(config: RuntimeAgentConfig['confi
     session.input.setAudioEnabled(false);
     await session.interrupt({ force: true }).await;
 
-    if (!closed) session.shutdown({ drain: false });
+    if (!closed) session.shutdown({ drain: false, reason: 'ivr_reached' satisfies CallRecordDisconnectionReason });
 
     return true;
 }

@@ -23,11 +23,16 @@ export async function POST(request: Request) {
 
     const chatHistory = body.report.chat_history.items
     const derived_call_analysis = await deriveCallAnalysis(chatHistory, agent.config as PostCallAnalysisSettings)
+    const disconnectReason = deriveAgentDisconnectReason(body.report)
 
     const data = {
       workspaceId: agent.workspaceId,
       call_id: body.report.room,
       channel: agent.channel === "chat" ? "chat" : "voice",
+      ...(disconnectReason && {
+        disconnection_reason: disconnectReason,
+        call_status: deriveCallStatus(disconnectReason),
+      }),
       ...deriveDirectData(body),
       ...deriveTranscript(chatHistory),
       ...deriveHardcodedFields(),
@@ -69,6 +74,31 @@ export async function POST(request: Request) {
 }
 
 //derive
+
+// https://docs.retellai.com/api-references/get-call#response-one-of-0-call-status
+function deriveCallStatus(reason: CallRecordDatabaseData["disconnection_reason"],): CallRecordDatabaseData["call_status"] {
+  return reason === "error_asr" ? "error" : "ended"
+}
+
+function deriveAgentDisconnectReason(report: LiveKitSessionReportPayload["report"]): CallRecordDatabaseData["disconnection_reason"] {
+  if (!Array.isArray(report.events)) return null
+
+  // manual reasons appended in events[] in sessionReport
+  const manualClose = report.events.findLast(event => event?.type === "close" && (
+    event.reason === "inactivity" || event.reason === "voicemail_reached" || event.reason === "ivr_reached"
+  ))
+  if (manualClose) return manualClose.reason
+
+  const close = report.events.findLast(event => event?.type === "close")
+  const reason = close?.reason
+
+  // automatic reasons appended in events[] in sessionReport
+  if (reason === "error" && close?.error?.type === "stt_error") return "error_asr"
+  if (reason === "participant_disconnected") return "user_hangup"
+  if (reason === "user_initiated" && report.chat_history.items.some(item => item?.type === "function_call" && item.name === "end_call",)) return "agent_hangup"
+
+  return null
+}
 
 function deriveDirectData(body: LiveKitSessionReportPayload,): Pick<CallRecordDatabaseData, "agent_id" | "agent_version" | "call_type" | "from_number" | "to_number"> {
   return {

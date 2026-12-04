@@ -23,6 +23,11 @@ export function registerSessionDataHooks({ ctx, session, agentConfig }: SessionD
 
     webhook_global_level_webhooks_transcript_updated_client({ ctx, session, agentConfig }, callType);
 
+    // add manual disconnect-reason from agent-code to events[] in sessionReport
+    const closeEvents: SessionReport['events'] = [];
+    session.on(voice.AgentSessionEventTypes.Close, (event) => { closeEvents.push(event); });
+
+
     // https://docs.livekit.io/deploy/observability/data/#session-reports
     ctx.addShutdownCallback(async () => {
         try {
@@ -30,7 +35,7 @@ export function registerSessionDataHooks({ ctx, session, agentConfig }: SessionD
             const ended = agentConfig.channel === 'chat'
                 ? await webhook_global_level_webhooks_chat_ended_action(report, agentConfig.id, agentConfig)
                 : await webhook_global_level_webhooks_call_ended_action({ report, agentId: agentConfig.id, agentConfig, callType, fromNumber, toNumber });
-            const reportJson = voice.sessionReportToJSON(report);
+            const reportJson = voice.sessionReportToJSON({ ...report, events: [...new Set([...report.events, ...closeEvents])], });
             const result = await sendSessionReport(reportJson, agentConfig.id, ctx, callType, fromNumber, toNumber);
             if (ended && result?.derived_call_analysis) {
                 await webhook_global_level_webhooks_analyzed_action(agentConfig, ended, result.derived_call_analysis);

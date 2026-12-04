@@ -4,15 +4,64 @@ type CallRecordCallType = "inbound" | "outbound" | "webrtc"
 type CallRecordChannel = "voice" | "chat"
 type CallRecordStatus = "registered" | "not_connected" | "ongoing" | "ended" | "error"
 
-type CallRecordDisconnectionReason =
-    | "user_hangup" | "agent_hangup" | "call_transfer" | "voicemail_reached" | "ivr_reached" | "inactivity"
-    | "max_duration_reached" | "concurrency_limit_reached" | "no_concurrency_fallback" | "no_valid_payment"
-    | "scam_detected" | "dial_busy" | "dial_failed" | "dial_no_answer" | "invalid_destination"
-    | "telephony_provider_permission_denied" | "telephony_provider_unavailable" | "sip_routing_error"
-    | "marked_as_spam" | "user_declined" | "error_llm_websocket_open" | "error_llm_websocket_lost_connection"
-    | "error_llm_websocket_runtime" | "error_llm_websocket_corrupt_payload" | "error_no_audio_received" | "error_asr"
-    | "error_retell" | "error_unknown" | "error_user_not_joined" | "registered_call_timeout"
-    | "transfer_bridged" | "transfer_cancelled" | "manual_stopped" | "call_take_over"
+export type CallRecordDisconnectionReason =
+
+    // app/dashboard/live-monitoring/_lib/live-monitoring-remove-agent-from-session.ts
+    | "manual_stopped"
+    | "call_take_over"
+
+    // automatic 
+    // app/api/livekit/sessionReport/route.ts
+    | "user_hangup"
+    | "agent_hangup"
+    | "error_asr"
+
+    // livekit-webhooks
+    | "error_no_audio_received"
+    | "registered_call_timeout"
+    | "error_retell"
+    | "error_unknown"
+    | "error_user_not_joined"
+
+
+    // app/dashboard/phone-numbers/_lib/outbound-call-actions.ts
+    | "user_declined"
+    | "invalid_destination"
+    | "dial_busy"
+    | "dial_no_answer"
+    | "telephony_provider_permission_denied"
+    | "telephony_provider_unavailable"
+    | "sip_routing_error"
+    | "dial_failed"
+
+    // handled inside agent-code
+    | "voicemail_reached"
+    | "ivr_reached"
+    | "inactivity"
+
+    // app/api/livekit/create-token/route.ts
+    // app/dashboard/phone-numbers/_lib/outbound-call-actions.ts
+    | "no_valid_payment"
+
+    // agent-starter-node/src/agent-config/general-tools/call-transfer.ts
+    | "call_transfer"
+    | "transfer_bridged"
+    | "transfer_cancelled"
+
+    // in progress
+    | "error_llm_websocket_open"
+    | "error_llm_websocket_lost_connection"
+    | "error_llm_websocket_runtime"
+    | "error_llm_websocket_corrupt_payload"
+
+    | "concurrency_limit_reached"
+    | "no_concurrency_fallback"
+
+    | "scam_detected"
+    | "marked_as_spam"
+
+    | "max_duration_reached";
+
 
 type CallRecordJson = Prisma.JsonValue
 
@@ -132,6 +181,7 @@ export type LiveKitSessionReportPayload = {
         job_id: string
         room: string
         chat_history: { items: LiveKitChatItem[] }
+        events?: unknown
         usage?: LiveKitReportUsage[] | null
     }
 }

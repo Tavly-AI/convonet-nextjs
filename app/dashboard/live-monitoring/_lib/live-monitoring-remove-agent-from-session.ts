@@ -3,6 +3,7 @@
 import { ParticipantInfo_Kind } from "@livekit/protocol"
 import { RoomServiceClient, ServerError } from "livekit-server-sdk"
 
+import type { CallRecordDatabaseData } from "@/app/api/livekit/sessionReport/types"
 import { getCurrentUserId } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 
@@ -44,6 +45,15 @@ export async function live_monitoring_removeAgentFromSession(callId: string) {
             await livekit.removeParticipant(call.call_id, agent.identity)
         }
 
+        if (agents.length > 0) {
+            await prisma.callRecord.update({
+                where: { call_id: call.call_id },
+                data: {
+                    disconnection_reason: "call_take_over",
+                } satisfies Pick<CallRecordDatabaseData, "disconnection_reason">,
+            })
+        }
+
         return { success: true, removedCount: agents.length }
     } catch (error) {
         console.error("Failed to remove LiveKit agent:", error)
@@ -56,6 +66,13 @@ export async function live_monitoring_endCall(callId: string) {
 
     try {
         await livekit.deleteRoom(call.call_id)
+        await prisma.callRecord.update({
+            where: { call_id: call.call_id },
+            data: {
+                call_status: "ended",
+                disconnection_reason: "manual_stopped",
+            } satisfies Pick<CallRecordDatabaseData, "call_status" | "disconnection_reason">,
+        })
     } catch (error) {
         if (!(error instanceof ServerError && error.code === "not_found")) {
             console.error("Failed to end LiveKit call:", error)

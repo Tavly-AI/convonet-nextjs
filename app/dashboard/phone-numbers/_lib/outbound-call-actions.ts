@@ -1,9 +1,11 @@
 "use server"
 
 import { randomUUID } from "crypto"
-import { LiveKitAPI, SipCallError } from "livekit-server-sdk"
+import { LiveKitAPI, ServerError, SipCallError } from "livekit-server-sdk"
 import { z } from "zod"
 
+import type { CallRecordDatabaseData, CallRecordDisconnectionReason } from "@/app/api/livekit/sessionReport/types"
+import type { Prisma } from "@/generated/prisma/client"
 import { getCurrentWorkspaceId } from "@/app/agents/_lib/helper-actions"
 import { Session_agent_JobMetadata_DynamicVariables, type Session_agent_JobMetadata } from "@/app/agents/_lib/session-storage/session_agent_job_metadata"
 import { AGENT_CHANNELS, INTERNATION_PHONE_NUMBER_SCHEMA, VOICE_RUNTIME_AGENT_NAME } from "@/lib/constants"
@@ -66,6 +68,18 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
   if (!host || !apiKey || !secret) { throw new Error("LiveKit credentials are not configured.") }
 
   const roomName = `outbound-${randomUUID()}`
+
+  await handle_outbound_call_billing_errors_and_update_disconnect_reason_in_CallRecord({
+    workspaceId,
+    batchCallId: input.batchCallId ?? null,
+    call_id: roomName,
+    agent_id: agent.id,
+    channel: "voice",
+    call_type: "outbound",
+    from_number: phoneNumber.phoneNumber,
+    to_number: parsed.destinationNumber,
+  })
+
   const participantIdentity = `outbound-${randomUUID()}`
   const livekit = new LiveKitAPI({ host, apiKey, secret })
   const session_jobMetadata: Session_agent_JobMetadata = {
@@ -112,7 +126,7 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
         fromNumber: phoneNumber.phoneNumber,
         participantIdentity,
         participantName: "Test Call Recipient",
-        waitUntilAnswered: false,
+        waitUntilAnswered: true,
         ringingTimeout: ((agent.config as { ring_duration_ms?: number }).ring_duration_ms ?? 30_000) / 1000,
         maxCallDuration: ((agent.config as { max_call_duration_ms?: number })?.max_call_duration_ms ?? 3_600_000) / 1000,
       }
@@ -122,10 +136,11 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
   } catch (error) {
     await livekit.agentDispatch.deleteDispatch(dispatch.id, roomName).catch(() => undefined)
 
-    if (error instanceof SipCallError) { throw new Error(`Call failed: ${error.sipStatusCode} ${error.sipStatus}`) }
-    throw error
+    return handle_outbound_call_errors_and_update_disconnect_reason_in_CallRecord(error, roomName, input.batchCallId)
   }
 }
+
+// MISC CODE
 
 function readAgentId(value: unknown) {
   if (!Array.isArray(value)) return ""
@@ -134,4 +149,83 @@ function readAgentId(value: unknown) {
   if (!agent || typeof agent !== "object" || !("agent_id" in agent)) return ""
 
   return typeof agent.agent_id === "string" ? agent.agent_id : ""
+}
+
+
+// 408/480: no answer or timeout. 486: busy. 603: declined.
+// https://docs.livekit.io/telephony/making-calls/outbound-calls/#handling-call-outcomes
+
+// 403: forbidden. 503: service unavailable.
+// https://docs.livekit.io/reference/telephony/troubleshooting/
+
+// 484: incomplete or incorrectly formatted destination.
+// https://docs.livekit.io/telephony/start/providers/didww/#troubleshooting
+
+// 482: routing loop. 483: hop limit exceeded.
+// https://datatracker.ietf.org/doc/html/rfc3261#section-16.3
+
+// 604: destination does not exist. See the SIP standard for this code.
+// https://www.rfc-editor.org/rfc/rfc3261.html#section-21.6.3
+async function handle_outbound_call_errors_and_update_disconnect_reason_in_CallRecord(error: unknown, roomName: string, batchCallId?: string) {
+
+  // no dial made - server gave error
+  if (!(error instanceof SipCallError)) {
+    if (error instanceof ServerError && error.status === 408) {
+      await prisma.callRecord.update({
+        where: { call_id: roomName },
+        data: { call_status: "error", disconnection_reason: "dial_failed" },
+      })
+
+      if (!batchCallId) { return { error: "The SIP request timed out before the call connected. Ringing could not be confirmed." } }
+    }
+
+    throw error
+  }
+
+  const code = error.sipStatusCode
+
+  if (code !== undefined && Number.isInteger(code)) {
+    let reason: CallRecordDisconnectionReason = "dial_failed"
+
+    if (code === 408 || code === 480) { reason = "dial_no_answer" }
+    else if (code === 484 || code === 604) { reason = "invalid_destination" }
+    else if (code === 486) { reason = "dial_busy" }
+    else if (code === 603) { reason = "user_declined" }
+    else if (code === 403) { reason = "telephony_provider_permission_denied" }
+    else if (code === 503) { reason = "telephony_provider_unavailable" }
+    else if (code === 482 || code === 483) { reason = "sip_routing_error" }
+
+    await prisma.callRecord.update({
+      where: { call_id: roomName },
+      data: {
+        call_status: (code === 403 || code === 503 || reason === "sip_routing_error" ? "error" : "not_connected") satisfies NonNullable<CallRecordDatabaseData["call_status"]>,
+        disconnection_reason: reason,
+      },
+    })
+  }
+
+  throw new Error(`Call failed: ${code} ${error.sipStatus}`)
+}
+
+async function handle_outbound_call_billing_errors_and_update_disconnect_reason_in_CallRecord(callRecord: Prisma.CallRecordUncheckedCreateInput,): Promise<void> {
+  const billing = await prisma.billing.findUnique({
+    where: { workspaceId: callRecord.workspaceId },
+    select: { balance: true },
+  })
+
+  if (billing && billing.balance.gt(0)) return
+
+  const blockedAt = BigInt(Date.now())
+  await prisma.callRecord.create({
+    data: {
+      ...callRecord,
+      call_status: "error",
+      disconnection_reason: "no_valid_payment",
+      start_timestamp: blockedAt,
+      end_timestamp: blockedAt,
+      duration_ms: 0,
+    } satisfies Prisma.CallRecordUncheckedCreateInput & Pick<CallRecordDatabaseData, "call_status" | "disconnection_reason">,
+  })
+
+  throw new Error("Insufficient workspace credits. Add credits to place an outbound call.")
 }

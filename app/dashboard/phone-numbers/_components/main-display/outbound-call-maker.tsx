@@ -21,6 +21,10 @@ export function OutboundCallMaker({ phoneNumberId }: { phoneNumberId: string }) 
           phoneNumberId,
           destinationNumber,
         })
+        if ("error" in call) {
+          toast.error(call.error)
+          return
+        }
         toast.success(`Call connected. Room: ${call.roomName}`)
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Failed to start test call.")

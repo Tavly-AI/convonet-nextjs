@@ -1,5 +1,6 @@
 import { type JobContext, voice } from '@livekit/agents';
 import { RoomEvent } from '@livekit/rtc-node';
+import type { CallRecordDisconnectionReason } from '../../../../app/api/livekit/sessionReport/types.ts';
 import type { RuntimeAgentConfig } from '../../ingestion/get-agent-config.ts';
 
 export function registerCallSettingsEndCallOnSilence(ctx: JobContext, session: voice.AgentSession, { channel, config }: RuntimeAgentConfig): void {
@@ -25,7 +26,7 @@ export function registerCallSettingsEndCallOnSilence(ctx: JobContext, session: v
         if (timer !== undefined) return;
         timer = setTimeout(() => {
             cleanup();
-            session.shutdown();
+            session.shutdown({ reason: 'inactivity' satisfies CallRecordDisconnectionReason });
         }, timeoutMs);
     }
 
