@@ -233,7 +233,11 @@ async function handle_outbound_call_billing_errors_and_update_disconnect_reason_
   throw new Error("Insufficient workspace credits. Add credits to place an outbound call.")
 }
 
-export async function start_livekit_agent_auto_egress(livekit: LiveKitAPI, roomName: string, isInbound = false): Promise<boolean | RoomEgress | undefined> {
+// ====================================================================================
+// ======================== HANDLE AUTO EGRESS ========================================
+// ====================================================================================
+
+export async function start_livekit_agent_auto_egress(livekit: LiveKitAPI, roomName: string): Promise<boolean> {
   if (!(livekit instanceof LiveKitAPI)) throw new Error("A server-side LiveKit client is required.")
 
   const accessKey = process.env.AWS_ACCESS_KEY_ID
@@ -261,9 +265,36 @@ export async function start_livekit_agent_auto_egress(livekit: LiveKitAPI, roomN
     }),
   })
 
-  // inbound auto-egress shouldnt create auto-rooms
-  if (isInbound) return egress
-
   await livekit.room.createRoom({ name: roomName, egress })
   return true
 }
+
+export async function start_livekit_agent_auto_egress_inbound_calls(): Promise<RoomEgress | undefined> {
+  const accessKey = process.env.AWS_ACCESS_KEY_ID
+  const secret = process.env.AWS_SECRET_ACCESS_KEY
+  const region = process.env.AWS_REGION
+  const bucket = process.env.CONVONENT_AWS_BUCKET
+  const prefix = process.env.EGRESS_RECORDINGS_S3_BUCKET_PREFIX?.replace(/^\/+|\/+$/g, "")
+  if (!accessKey || !secret || !region || !bucket || !prefix) {
+    console.warn("LiveKit auto egress requires S3 recording configuration.")
+    return undefined
+  }
+
+  return new RoomEgress({
+    room: new RoomCompositeEgressRequest({
+      audioOnly: true,
+      audioMixing: AudioMixing.DUAL_CHANNEL_AGENT,
+      fileOutputs: [
+        new EncodedFileOutput({
+          filepath: `${prefix}/{room_name}.ogg`,
+          fileType: EncodedFileType.OGG,
+          output: { case: "s3", value: new S3Upload({ accessKey, secret, region, bucket }) },
+        }),
+      ],
+    }),
+  })
+}
+
+// ====================================================================================
+// ======================== HANDLE AUTO EGRESS END ====================================
+// ====================================================================================

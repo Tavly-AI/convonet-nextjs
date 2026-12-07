@@ -14,6 +14,7 @@ import { SipClient } from "livekit-server-sdk"
 
 import { prisma } from "@/lib/prisma"
 import { VOICE_RUNTIME_AGENT_NAME } from "@/lib/constants"
+import { start_livekit_agent_auto_egress_inbound_calls } from "./outbound-call-actions"
 
 export type LiveKitSetupNumberInput = {
     sipTrunkConnectionId: string
@@ -89,6 +90,7 @@ export async function updateLiveKitInboundAgentDispatch({ livekitDispatchRuleId,
                 }),
             ]
             : [],
+        egress: agentId ? await start_livekit_agent_auto_egress_inbound_calls() : undefined,
     })
 
     await sipClient.updateSipDispatchRule(livekitDispatchRuleId, dispatchRule)
