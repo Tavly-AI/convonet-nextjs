@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useState } from "react"
 import { callHistoryGetCallStatus } from "./call-history-table-client"
+import { format, fromUnixTime, isValid } from "date-fns"
 
 export function CallHistorySidebar({ record, onOpenChange }: { record: CallRecordDatabaseData, onOpenChange: (open: boolean) => void }) {
     const egressStartedAtMs = Number(record.egress_started_at ?? 0)
@@ -70,7 +71,7 @@ export function CallHistorySidebar({ record, onOpenChange }: { record: CallRecor
                 <Tabs defaultValue="transcript" className="gap-0">
                     <TabsList variant="line" className="h-14 w-full justify-start gap-5 border-b px-6"><TabsTrigger value="transcript">Transcription</TabsTrigger><TabsTrigger value="data">Data</TabsTrigger></TabsList>
                     <TabsContent value="transcript" className="space-y-4 p-6">
-                        <TranscriptView timeline={transcript} url={recordingUrl} egressStartedAtMs={egressStartedAtMs} />
+                        <TranscriptView timeline={transcript} latency={record.latency} url={recordingUrl} egressStartedAtMs={egressStartedAtMs} />
                     </TabsContent>
                     <TabsContent value="data" className="space-y-4 p-6"><div className="grid gap-4 sm:grid-cols-2"><div><p className="mb-1 text-muted-foreground">Dynamic variables</p><pre className="overflow-x-auto rounded-lg bg-muted p-3 text-xs">{JSON.stringify(record.retell_llm_dynamic_variables, null, 2)}</pre></div><div><p className="mb-1 text-muted-foreground">Collected variables</p><pre className="overflow-x-auto rounded-lg bg-muted p-3 text-xs">{JSON.stringify(record.collected_dynamic_variables, null, 2)}</pre></div></div></TabsContent>
                 </Tabs>
@@ -102,7 +103,7 @@ export function PlayAudio({ url }: { url?: string | null }) {
     )
 }
 
-function TranscriptView({ timeline, url, egressStartedAtMs }: { timeline: CallRecordDatabaseData["transcript_with_tool_calls"], url?: string | null, egressStartedAtMs: number }) {
+function TranscriptView({ timeline, latency, url, egressStartedAtMs }: { latency: CallRecordDatabaseData["latency"], timeline: CallRecordDatabaseData["transcript_with_tool_calls"], url?: string | null, egressStartedAtMs: number }) {
     if (!timeline?.length) return <p className="text-sm text-muted-foreground">No transcript available.</p>
 
     return (
@@ -110,7 +111,13 @@ function TranscriptView({ timeline, url, egressStartedAtMs }: { timeline: CallRe
             {timeline.map((message, index) => message.type !== "message" ? (
                 <TranscriptMessageButTool key={`${message.type}-${message.call_id}-${index}`} event={message} />
             ) : (
-                <TranscriptMessageOnlySimple key={index} message={message} onPlay={() => playThatAudio(url, message.start_timestamp, message.end_timestamp, egressStartedAtMs)} />
+                <TranscriptMessageOnlySimple
+                    key={index}
+                    message={message}
+                    per_message_ttfb_ttft_latency={resolve_ttfb_ttft_latency_per_message(latency, index, timeline)}
+                    egressStartedAtMs={egressStartedAtMs}
+                    onPlay={() => playThatAudio(url, message.start_timestamp, message.end_timestamp, egressStartedAtMs)}
+                />
             ))}
         </div>
     )
@@ -177,18 +184,22 @@ export function TranscriptMessageButTool({ event }: { event: Exclude<NonNullable
 }
 
 // transscript-messages without tool-call
-function TranscriptMessageOnlySimple({ message, onPlay }: { message: NonNullable<CallRecordDatabaseData["transcript_object"]>[number], onPlay: () => void }) {
+function TranscriptMessageOnlySimple({ message, per_message_ttfb_ttft_latency, egressStartedAtMs, onPlay }: { per_message_ttfb_ttft_latency: string, message: NonNullable<CallRecordDatabaseData["transcript_object"]>[number], egressStartedAtMs: number, onPlay: () => void }) {
+    const per_message_start_timestamp = resolve_per_message_start_timestamp(egressStartedAtMs, message.start_timestamp)
+
     return (
         <div
             onClick={onPlay}
             className="cursor-pointer rounded-lg bg-muted p-4 leading-6"
         >
-            <div className="mb-1 text-xs font-medium text-muted-foreground">
-                {message.role}
+            <div className="mb-1 flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
+                <span>{message.role}</span>
+                {per_message_start_timestamp && <span className="tabular-nums">{per_message_start_timestamp}</span>}
             </div>
             <div className="whitespace-pre-wrap break-words">
                 {message.content}
             </div>
+            {per_message_ttfb_ttft_latency && <div className="mt-2 text-xs tabular-nums text-muted-foreground">{per_message_ttfb_ttft_latency}</div>}
         </div>
     )
 }
@@ -235,4 +246,30 @@ export function displayE2E_fullDetails(latency: CallRecordDatabaseData["latency"
             </PopoverContent>
         </Popover>
     )
+}
+
+function resolve_ttfb_ttft_latency_per_message(latency: CallRecordDatabaseData["latency"], messageIndex: number, timeline: NonNullable<CallRecordDatabaseData["transcript_with_tool_calls"]>) {
+    const message = timeline[messageIndex]
+    if (!latency || message?.type !== "message" || message.role !== "assistant") return ""
+
+    const assistantMessages = timeline.filter(item => item.type === "message" && item.role === "assistant")
+    const assistantIndex = assistantMessages.indexOf(message)
+
+    return ([
+        ["TTFT", latency?.llm?.values],
+        ["TTFB", latency?.tts?.values],
+        ["Latency", latency?.e2e?.values],
+    ] as const).flatMap(([label, values]) => {
+        const value = values?.length === assistantMessages.length ? values[assistantIndex] : undefined
+        return value == null ? [] : [`${label}: ${(value / 1000).toFixed(2)}s`]
+    }).join(" · ")
+}
+
+function resolve_per_message_start_timestamp(egressStartedAtMs: number, startTimestamp: number) {
+    const start = fromUnixTime(startTimestamp / 1000)
+    if (startTimestamp <= 0 || !isValid(start)) return ""
+    if (!Number.isFinite(egressStartedAtMs) || egressStartedAtMs <= 0) return format(start, "HH:mm:ss")
+
+    const elapsed = Math.max(0, Math.round((startTimestamp - egressStartedAtMs) / 10))
+    return `${String(Math.floor(elapsed / 6000)).padStart(2, "0")}:${(elapsed % 6000 / 100).toFixed(2).padStart(5, "0")}`
 }

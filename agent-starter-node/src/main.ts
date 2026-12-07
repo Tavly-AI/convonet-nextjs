@@ -98,7 +98,7 @@ function getSessionStartOptions(agentConfig: RuntimeAgentConfig) {
   const isChat = agentConfig.channel === 'chat';
 
   return {
-    record: { audio: false },
+    record: { audio: true },
     inputOptions: isChat
       ? { textEnabled: true, audioEnabled: false, deleteRoomOnClose: true }
       : { deleteRoomOnClose: false, ...realtime_transcription_resolveDenoisingMode(agentConfig.config) },

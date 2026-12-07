@@ -22,5 +22,5 @@ export async function GET(req: NextRequest) {
         { expiresIn: 3600 },
     )
 
-    return NextResponse.json({ url: signedUrl })
+    return NextResponse.json({ url: signedUrl }, { headers: { "Cache-Control": "private, max-age=300" } })
 }
