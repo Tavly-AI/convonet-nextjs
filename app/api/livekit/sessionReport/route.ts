@@ -210,7 +210,7 @@ function deriveRecording(report: LiveKitSessionReportPayload["report"],): Pick<C
 
   if (!bucket || !region || !prefix) { return { recording_url: null, recording_multi_channel_url: null, } }
 
-  const objectKey = `${prefix}/${report.job_id}.ogg`
+  const objectKey = `${prefix}/${report.room}.ogg`
 
   const recordingUrl = `https://${bucket}.s3.${region}.amazonaws.com/${objectKey}`
 
@@ -220,8 +220,3 @@ function deriveRecording(report: LiveKitSessionReportPayload["report"],): Pick<C
 
   }
 }
-
-// function deriveVoidFields(){
-//   call_status: void,
-//   disconnection_reason: void
-// }

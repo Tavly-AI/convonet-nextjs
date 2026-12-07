@@ -118,16 +118,16 @@ async function handle_CallRecord_update_db_egress_startedAt_action(event: Webhoo
     if (event.event !== "egress_updated" || egressInfo?.status !== EgressStatus.EGRESS_ACTIVE) { return false }
 
     const { egressId, roomName, updatedAt } = egressInfo
-    const activeAt = updatedAt > BigInt(0) ? updatedAt / BigInt(1_000_000_000) : null
+    const activeAtMs = updatedAt > BigInt(0) ? updatedAt / BigInt(1_000_000) : null
 
-    if (roomName && activeAt !== null) {
+    if (roomName && activeAtMs !== null) {
         await prisma.callRecord.updateMany({
             where: { call_id: roomName, egress_started_at: null },
-            data: { egress_started_at: activeAt },
+            data: { egress_started_at: activeAtMs },
         })
     }
 
-    console.info("LiveKit egress active update", { egressId, roomName, activeAt: activeAt === null ? null : Number(activeAt), })
+    console.info("LiveKit egress active update", { egressId, roomName, activeAtMs: activeAtMs === null ? null : Number(activeAtMs), })
 
     return true
 }

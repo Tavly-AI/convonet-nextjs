@@ -12,14 +12,14 @@ import { useState } from "react"
 import { callHistoryGetCallStatus } from "./call-history-table-client"
 
 export function CallHistorySidebar({ record, onOpenChange }: { record: CallRecordDatabaseData, onOpenChange: (open: boolean) => void }) {
-    const egressStartedAtUnixSeconds = Number(record.egress_started_at ?? 0)
+    const egressStartedAtMs = Number(record.egress_started_at ?? 0)
 
     // derive some stuff for ui
     const startedAt = record.start_timestamp ? new Intl.DateTimeFormat("en-US", { month: "2-digit", day: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(Number(record.start_timestamp))) : "—"
     const callStatus = callHistoryGetCallStatus(record.call_status)
 
     // resolve scrubbed recordingUrl and transcript
-    const recordingUrl = record.scrubbed_recording_url ?? record.recording_multi_channel_url
+    const recordingUrl = record.scrubbed_recording_url ?? record.recording_multi_channel_url ?? record.recording_url
     const transcript = record.scrubbed_post_session_transcript_with_tool_calls ?? record.transcript_with_tool_calls
 
     return (
@@ -70,7 +70,7 @@ export function CallHistorySidebar({ record, onOpenChange }: { record: CallRecor
                 <Tabs defaultValue="transcript" className="gap-0">
                     <TabsList variant="line" className="h-14 w-full justify-start gap-5 border-b px-6"><TabsTrigger value="transcript">Transcription</TabsTrigger><TabsTrigger value="data">Data</TabsTrigger></TabsList>
                     <TabsContent value="transcript" className="space-y-4 p-6">
-                        <TranscriptView timeline={transcript} url={recordingUrl} egressStartedAtUnixSeconds={egressStartedAtUnixSeconds} />
+                        <TranscriptView timeline={transcript} url={recordingUrl} egressStartedAtMs={egressStartedAtMs} />
                     </TabsContent>
                     <TabsContent value="data" className="space-y-4 p-6"><div className="grid gap-4 sm:grid-cols-2"><div><p className="mb-1 text-muted-foreground">Dynamic variables</p><pre className="overflow-x-auto rounded-lg bg-muted p-3 text-xs">{JSON.stringify(record.retell_llm_dynamic_variables, null, 2)}</pre></div><div><p className="mb-1 text-muted-foreground">Collected variables</p><pre className="overflow-x-auto rounded-lg bg-muted p-3 text-xs">{JSON.stringify(record.collected_dynamic_variables, null, 2)}</pre></div></div></TabsContent>
                 </Tabs>
@@ -102,7 +102,7 @@ export function PlayAudio({ url }: { url?: string | null }) {
     )
 }
 
-function TranscriptView({ timeline, url, egressStartedAtUnixSeconds }: { timeline: CallRecordDatabaseData["transcript_with_tool_calls"], url?: string | null, egressStartedAtUnixSeconds: number }) {
+function TranscriptView({ timeline, url, egressStartedAtMs }: { timeline: CallRecordDatabaseData["transcript_with_tool_calls"], url?: string | null, egressStartedAtMs: number }) {
     if (!timeline?.length) return <p className="text-sm text-muted-foreground">No transcript available.</p>
 
     return (
@@ -110,7 +110,7 @@ function TranscriptView({ timeline, url, egressStartedAtUnixSeconds }: { timelin
             {timeline.map((message, index) => message.type !== "message" ? (
                 <TranscriptMessageButTool key={`${message.type}-${message.call_id}-${index}`} event={message} />
             ) : (
-                <TranscriptMessageOnlySimple key={index} message={message} onPlay={() => playThatAudio(url, message.start_timestamp, message.end_timestamp, egressStartedAtUnixSeconds)} />
+                <TranscriptMessageOnlySimple key={index} message={message} onPlay={() => playThatAudio(url, message.start_timestamp, message.end_timestamp, egressStartedAtMs)} />
             ))}
         </div>
     )
@@ -118,17 +118,12 @@ function TranscriptView({ timeline, url, egressStartedAtUnixSeconds }: { timelin
 
 // MISC CODE
 
-async function playThatAudio(url: string | null | undefined, start: number, end: number, egressStartedAtUnixSeconds: number) {
+async function playThatAudio(url: string | null | undefined, start: number, end: number, egressStartedAtMs: number) {
     if (!url || !Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end < 0) return
-    if (!egressStartedAtUnixSeconds && Math.max(start, end) >= 1e9) return
+    if (!Number.isFinite(egressStartedAtMs) || egressStartedAtMs <= 0) return
 
-    const [startOffsetMs, endOffsetMs] = [start, end].map((timestamp) => {
-        if (timestamp >= 1e12) return timestamp - egressStartedAtUnixSeconds * 1000
-        if (timestamp >= 1e9) return (timestamp - egressStartedAtUnixSeconds) * 1000
-        return timestamp
-    })
-    const startSeconds = Math.max(0, startOffsetMs / 1000)
-    const endSeconds = endOffsetMs / 1000
+    const startSeconds = Math.max(0, (start - egressStartedAtMs) / 1000)
+    const endSeconds = (end - egressStartedAtMs) / 1000
     if (endSeconds <= startSeconds) return
 
     const res = await fetch(`/api/aws/presigned-s3?url=${encodeURIComponent(url)}`)

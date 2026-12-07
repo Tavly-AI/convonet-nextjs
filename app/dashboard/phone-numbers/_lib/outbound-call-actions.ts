@@ -2,6 +2,7 @@
 
 import { randomUUID } from "crypto"
 import { LiveKitAPI, ServerError, SipCallError } from "livekit-server-sdk"
+import { AudioMixing, EncodedFileOutput, EncodedFileType, RoomCompositeEgressRequest, RoomEgress, S3Upload } from "@livekit/protocol"
 import { z } from "zod"
 
 import type { CallRecordDatabaseData, CallRecordDisconnectionReason } from "@/app/api/livekit/sessionReport/types"
@@ -86,6 +87,8 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
     agentId: agent.id,
     session_dynamic_variables: input.batchCallId ? input.session_agent_job_metadata_dynamicVariables_from_batch_call : await Session_agent_JobMetadata_DynamicVariables(),
   }
+
+  await start_livekit_agent_auto_egress(livekit, roomName)
 
   const dispatch = await livekit.agentDispatch.createDispatch(
     roomName,
@@ -228,4 +231,39 @@ async function handle_outbound_call_billing_errors_and_update_disconnect_reason_
   })
 
   throw new Error("Insufficient workspace credits. Add credits to place an outbound call.")
+}
+
+export async function start_livekit_agent_auto_egress(livekit: LiveKitAPI, roomName: string, isInbound = false): Promise<boolean | RoomEgress | undefined> {
+  if (!(livekit instanceof LiveKitAPI)) throw new Error("A server-side LiveKit client is required.")
+
+  const accessKey = process.env.AWS_ACCESS_KEY_ID
+  const secret = process.env.AWS_SECRET_ACCESS_KEY
+  const region = process.env.AWS_REGION
+  const bucket = process.env.CONVONENT_AWS_BUCKET
+  const prefix = process.env.EGRESS_RECORDINGS_S3_BUCKET_PREFIX?.replace(/^\/+|\/+$/g, "")
+  if (!accessKey || !secret || !region || !bucket || !prefix) {
+    console.warn("LiveKit auto egress requires S3 recording configuration.")
+    return false
+  }
+
+  const egress = new RoomEgress({
+    room: new RoomCompositeEgressRequest({
+      roomName,
+      audioOnly: true,
+      audioMixing: AudioMixing.DUAL_CHANNEL_AGENT,
+      fileOutputs: [
+        new EncodedFileOutput({
+          filepath: `${prefix}/${roomName}.ogg`,
+          fileType: EncodedFileType.OGG,
+          output: { case: "s3", value: new S3Upload({ accessKey, secret, region, bucket }) },
+        }),
+      ],
+    }),
+  })
+
+  // inbound auto-egress shouldnt create auto-rooms
+  if (isInbound) return egress
+
+  await livekit.room.createRoom({ name: roomName, egress })
+  return true
 }

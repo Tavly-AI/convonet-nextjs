@@ -10,7 +10,6 @@ import { getConversationalFlowConfig } from './ingestion/get-conversational-flow
 import { createVoiceStack, type VoiceStack } from './ingestion/configure-voice-stack.ts';
 import { registerSessionDataHooks } from './data-hooks/main.ts';
 import { registerToolExecutionEvents } from './data-hooks/tool-events.ts';
-import { registerS3DualChannelRecording } from './egress/upload-s3-egress.ts';
 import { resolveSpeechSettingsPronunciation } from './agent-config/speech-settings/speech-settings-pronounciation.ts';
 import { realtime_transcription_resolveDenoisingMode } from './agent-config/realtime-transcription-settings/realtime-transcription-denoising-mode.ts';
 import { registerCallSettingsDetectVoicemail } from './agent-config/call-settings/call-settings-detect-voicemail.ts';
@@ -43,11 +42,6 @@ export default defineAgent({
     registerCallSettingsDetectVoicemail(ctx, session, agentConfig);
     registerCallSettingsUserDtmf(ctx, session, agentConfig);
     registerCallSettingsEndCallOnSilence(ctx, session, agentConfig);
-
-    if (agentConfig.channel === 'voice') {
-      const egressRecording = registerS3DualChannelRecording(ctx);
-      await egressRecording.start();
-    }
 
     await ctx.connect();
     void webhook_global_level_webhooks_call_started_action(ctx, agentId, agentConfig);

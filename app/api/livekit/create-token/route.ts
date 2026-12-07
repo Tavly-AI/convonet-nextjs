@@ -1,4 +1,5 @@
 import { AccessToken, LiveKitAPI } from "livekit-server-sdk"
+import { start_livekit_agent_auto_egress } from "@/app/dashboard/phone-numbers/_lib/outbound-call-actions"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 
@@ -59,6 +60,8 @@ export async function POST(request: Request) {
         }
 
         await appendDataBaseCallRecord(userId, roomName, input.agentId,)
+
+        await start_livekit_agent_auto_egress(livekit, roomName)
 
         await livekit.agentDispatch.createDispatch(roomName, VOICE_RUNTIME_AGENT_NAME, {
             metadata: JSON.stringify(session_jobMetadata),
