@@ -30,7 +30,10 @@ export function registerCallSettingsDetectVoicemail(ctx: JobContext, session: vo
             session.once(voice.AgentSessionEventTypes.Close, cleanup);
             ctx.addShutdownCallback(cleanup);
 
-            const prediction = await detector.execute();
+            const predictionPromise = detector.execute();
+            // LiveKit 1.8.1 pauses reply authorization synchronously inside execute().
+            session.resumeReplyAuthorization();
+            const prediction = await predictionPromise;
             if (closed) return;
 
             // handle ivr-detection and ios-screening/android-screening

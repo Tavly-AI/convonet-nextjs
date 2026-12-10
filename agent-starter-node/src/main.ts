@@ -17,6 +17,7 @@ import { registerCallSettingsUserDtmf } from './agent-config/call-settings/call-
 import { registerCallSettingsEndCallOnSilence } from './agent-config/call-settings/call-settings-end-call-on-silence.ts';
 import { PER_SESSION_TEST_TYPE } from '../../app/agents/_components/main/agent-session-tertiary-server.ts'
 import { VOICE_RUNTIME_AGENT_NAME } from '../../lib/constants.ts'
+import { setLangfuseSpanProviders } from './langfuse/langfuse-set-span-providers.ts';
 import {
   webhook_global_level_webhooks_call_started_action,
   webhook_global_level_webhooks_chat_started_action,
@@ -25,7 +26,10 @@ import {
 dotenv.config({ path: '.env.local' });
 
 export default defineAgent({
+  prewarm: (proc) => { proc.userData.shutdownLangfuse = setLangfuseSpanProviders(); },
   entry: async (ctx) => {
+    const shutdownLangfuse = ctx.proc.userData.shutdownLangfuse;
+    if (typeof shutdownLangfuse === 'function') { ctx.addShutdownCallback(async () => { await shutdownLangfuse(); }); }
 
     const agentId = getAgentIdFromJob(ctx);
     const agentConfig = await getAgentConfig(agentId, ctx);

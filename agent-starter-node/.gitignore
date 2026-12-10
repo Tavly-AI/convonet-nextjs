@@ -225,3 +225,5 @@ ehthumbs.db
 
 # GitHub CLI
 .github/personal-instructions.md
+
+src/langfuse/*
