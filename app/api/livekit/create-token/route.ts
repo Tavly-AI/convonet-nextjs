@@ -35,6 +35,14 @@ export async function POST(request: Request) {
     const apiSecret = process.env.LIVEKIT_API_SECRET
     if (!url || !apiKey || !apiSecret) { return NextResponse.json({ error: "LiveKit is not configured" }, { status: 500 }) }
 
+    const country = request.headers.get("x-vercel-ip-country")
+    const continent = request.headers.get("x-vercel-ip-continent")
+    let browserUrl = url
+    if (url === "wss://convonet-staging-1ac5bhjb.livekit.cloud") {
+        if (country === "IN") { browserUrl = "wss://convonet-staging-1ac5bhjb.india.rtc.livekit.cloud" }
+        else if (continent === "EU") { browserUrl = "wss://convonet-staging-1ac5bhjb.eu.rtc.livekit.cloud" }
+    }
+
     try {
 
         // call is default
@@ -69,7 +77,7 @@ export async function POST(request: Request) {
 
         return NextResponse.json({
             token: await token.toJwt(),
-            url,
+            url: browserUrl,
             roomName,
             identity,
             agentName: VOICE_RUNTIME_AGENT_NAME,

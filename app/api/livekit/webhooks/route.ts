@@ -69,7 +69,10 @@ function deriveCallStatus(event: WebhookEvent): NonNullable<CallRecordDatabaseDa
     if (event.event === "room_started") return "ongoing"
     if (event.event === "participant_joined" && event.participant?.kind === ParticipantInfo_Kind.SIP) return "ongoing"
     if (event.event === "participant_connection_aborted") return "error"
-    if (event.event === "room_finished") return "ended"
+
+    // note: make sure we make call_status as ended asap
+    // helps in live-monitoring current-list-syncing
+    if (event.event === "room_finished" || (event.event === "participant_left" && event.participant?.identity.startsWith("user-") && event.participant?.disconnectReason === DisconnectReason.CLIENT_INITIATED)) return "ended"
 
     if (event.event !== "participant_left" || event.participant?.kind !== ParticipantInfo_Kind.SIP) return null
 

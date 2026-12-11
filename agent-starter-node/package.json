@@ -7,7 +7,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsup src/main.ts --format esm --target node24 --out-dir dist --clean --no-splitting",
     "deploy:create": "pnpm typecheck && pnpm build && lk agent create .",
-    "deploy": "pnpm typecheck && pnpm build && lk agent deploy .",
+    "deploy": "pnpm typecheck && pnpm build && lk agent deploy --config livekit.eu-central.toml . && lk agent deploy --config livekit.ap-south.toml .",
     "lint": "eslint \"**/*.{ts,js}\"",
     "lint:fix": "eslint --fix \"**/*.{ts,js}\"",
     "format": "prettier --write \"**/*.{ts,js,json,md}\"",

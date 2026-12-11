@@ -1,4 +1,4 @@
-import { ServerOptions, cli, defineAgent, inference, voice } from '@livekit/agents';
+import { ServerOptions, cli, defineAgent, inference, voice, type JobContext } from '@livekit/agents';
 import dotenv from 'dotenv';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +22,8 @@ import {
   webhook_global_level_webhooks_call_started_action,
   webhook_global_level_webhooks_chat_started_action,
 } from './webhooks/agent-and-global-webhook-handler.ts';
+import { RoomServiceClient, ServerError } from 'livekit-server-sdk';
+import { ParticipantInfo_Kind } from "@livekit/protocol";
 
 dotenv.config({ path: '.env.local' });
 
@@ -115,6 +117,21 @@ function getSessionStartOptions(agentConfig: RuntimeAgentConfig) {
 function provisionForOverRideAgentChannelType(agentConfig: RuntimeAgentConfig, roomName: string | undefined) {
   if (!roomName) { throw new Error('Room name is missing from job'); }
   if (roomName.startsWith(`${PER_SESSION_TEST_TYPE.LLM}-`)) agentConfig.channel = 'chat';
+}
+
+
+// https://docs.livekit.io/agents/server/agent-dispatch/#check-caller
+async function check_if_InboundCaller_is_available(ctx: JobContext): Promise<boolean> {
+  const roomName = ctx.job.room?.name;
+  if (!roomName?.startsWith("inbound-")) return true;
+
+  const rooms = new RoomServiceClient(process.env.LIVEKIT_URL!, process.env.LIVEKIT_API_KEY!, process.env.LIVEKIT_API_SECRET!,);
+
+  const participants = await rooms.listParticipants(roomName).catch((error) => { if (error instanceof ServerError && error.code === "not_found") return []; throw error; });
+  if (participants.some((participant) => participant.kind === ParticipantInfo_Kind.SIP)) { return true; }
+
+  ctx.shutdown("Inbound caller no longer present");
+  return false;
 }
 
 // ==============================================================================
