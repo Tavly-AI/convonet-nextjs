@@ -8,6 +8,7 @@ import { compileFlowSubflows } from './conversational-flow/helper-functions.ts';
 import { getAgentConfig, getAgentIdFromJob, type RuntimeAgentConfig } from './ingestion/get-agent-config.ts';
 import { getConversationalFlowConfig } from './ingestion/get-conversational-flow-config.ts';
 import { createVoiceStack, type VoiceStack } from './ingestion/configure-voice-stack.ts';
+import { registerAutoEgress_StopEgressManualy } from './data-hooks/auto-egress-stop-egress.ts';
 import { registerSessionDataHooks } from './data-hooks/main.ts';
 import { registerToolExecutionEvents } from './data-hooks/tool-events.ts';
 import { resolveSpeechSettingsPronunciation } from './agent-config/speech-settings/speech-settings-pronounciation.ts';
@@ -42,6 +43,8 @@ export default defineAgent({
     const agent = await createRuntimeAgent(agentId, agentConfig)
 
     const session = createSession({ llm, stt, tts }, agentConfig);
+    if (agentConfig.channel === 'voice') registerAutoEgress_StopEgressManualy(ctx, session);
+
     registerToolExecutionEvents(ctx, session);
     registerSpeechSettingsReminders(ctx, session, agentConfig);
     await session.start({ agent, room: ctx.room, ...getSessionStartOptions(agentConfig) });

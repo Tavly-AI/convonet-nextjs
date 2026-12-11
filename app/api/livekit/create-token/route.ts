@@ -37,10 +37,10 @@ export async function POST(request: Request) {
 
     const country = request.headers.get("x-vercel-ip-country")
     const continent = request.headers.get("x-vercel-ip-continent")
-    let browserUrl = url
+    let resolved_livekit_regional_url = url
     if (url === "wss://convonet-staging-1ac5bhjb.livekit.cloud") {
-        if (country === "IN") { browserUrl = "wss://convonet-staging-1ac5bhjb.india.rtc.livekit.cloud" }
-        else if (continent === "EU") { browserUrl = "wss://convonet-staging-1ac5bhjb.eu.rtc.livekit.cloud" }
+        if (country === "IN") { resolved_livekit_regional_url = "wss://convonet-staging-1ac5bhjb.india.rtc.livekit.cloud" }
+        else if (continent === "EU") { resolved_livekit_regional_url = "wss://convonet-staging-1ac5bhjb.eu.rtc.livekit.cloud" }
     }
 
     try {
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
             canPublishData: true,
         })
 
-        const livekit = new LiveKitAPI({ host: url, apiKey, secret: apiSecret, })
+        const livekit = new LiveKitAPI({ host: resolved_livekit_regional_url, apiKey, secret: apiSecret })
         const session_jobMetadata: Session_agent_JobMetadata = {
             agentId: input.agentId,
             session_dynamic_variables: await Session_agent_JobMetadata_DynamicVariables(),
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
 
         return NextResponse.json({
             token: await token.toJwt(),
-            url: browserUrl,
+            url: resolved_livekit_regional_url,
             roomName,
             identity,
             agentName: VOICE_RUNTIME_AGENT_NAME,

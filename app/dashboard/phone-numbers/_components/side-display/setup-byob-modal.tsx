@@ -1,6 +1,7 @@
 import { getCurrentWorkspaceId } from "@/app/agents/_lib/helper-actions"
 import { saveByobDetails } from "@/app/dashboard/phone-numbers/_lib/setup-byob-modal"
 import { Button } from "@/components/ui/button"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
   Dialog,
   DialogContent,
@@ -12,7 +13,9 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { prisma } from "@/lib/prisma"
+import { ChevronDownIcon } from "lucide-react"
 import { ByobSaveActions } from "./byob-save-actions"
 
 type SetupByobModalProps = {
@@ -56,20 +59,19 @@ export async function SetupByobModal({ phoneNumber }: SetupByobModalProps) {
         Setup BYOB
       </DialogTrigger>
 
-      <DialogContent className="max-w-xl p-0">
-        <DialogHeader className="border-b px-5 py-4">
-          <DialogTitle>Connect to your number via SIP trunking</DialogTitle>
-          <DialogDescription className="sr-only">
-            Configure a custom phone number with SIP trunk credentials.
+      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto p-0">
+        <DialogHeader className="border-b px-5 py-4 pr-12">
+          <DialogTitle>{existingPhoneNumber ? "Edit SIP trunk" : "Connect a SIP trunk"}</DialogTitle>
+          <DialogDescription>
+            Connect a phone number from your SIP provider.
           </DialogDescription>
         </DialogHeader>
 
         <form action={submitByobDetails}>
-          <div className="space-y-5 px-5 py-4">
+          <div className="space-y-4 px-5 py-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <Label htmlFor="byob-phone-number">Phone Number</Label>
-                <span className="text-sm text-muted-foreground">Format to E.164</span>
               </div>
               <Input
                 id="byob-phone-number"
@@ -80,58 +82,80 @@ export async function SetupByobModal({ phoneNumber }: SetupByobModalProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="byob-termination-uri">Termination URI</Label>
+              <Label htmlFor="byob-termination-uri">Outbound termination URI</Label>
               <Input
                 id="byob-termination-uri"
                 name="terminationUri"
                 defaultValue={existingPhoneNumber?.sipTrunkConnection?.terminationUri ?? ""}
-                placeholder="Enter termination URI (NOT Retell SIP server uri)"
+                placeholder="Enter your SIP provider’s termination URI"
                 required
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="byob-username">SIP Trunk User Name (encouraged)</Label>
-              <Input
-                id="byob-username"
-                name="authUsername"
-                defaultValue={existingPhoneNumber?.sipTrunkConnection?.authUsername ?? ""}
-                placeholder="Enter SIP Trunk User Name"
-              />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="byob-username">SIP username (optional)</Label>
+                <Input
+                  id="byob-username"
+                  name="authUsername"
+                  defaultValue={existingPhoneNumber?.sipTrunkConnection?.authUsername ?? ""}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="byob-password">SIP password (optional)</Label>
+                <Input
+                  id="byob-password"
+                  name="authPassword"
+                  type="password"
+                  defaultValue={existingPhoneNumber?.sipTrunkConnection?.authPassword ?? ""}
+                />
+              </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="byob-password">SIP Trunk Password (encouraged)</Label>
-              <Input
-                id="byob-password"
-                name="authPassword"
-                type="password"
-                defaultValue={existingPhoneNumber?.sipTrunkConnection?.authPassword ?? ""}
-                placeholder="Enter SIP Trunk Password"
-              />
-            </div>
-
-          </div>
-
-          <DialogFooter className="items-center justify-between border-t px-5 py-4 sm:justify-between">
-            <div className="flex items-center gap-2">
-              <Label htmlFor="byob-transport" className="text-muted-foreground">
-                Outbound Transport:
-              </Label>
-              <select
-                id="byob-transport"
+              <Label htmlFor="byob-transport">Outbound transport</Label>
+              <Select
                 name="transport"
                 defaultValue={normalizeTransport(
                   existingPhoneNumber?.sipTrunkConnection?.transport
                 )}
-                className="flex h-8 min-w-32 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <option value="tcp">TCP</option>
-                <option value="udp">UDP</option>
-                <option value="tls">TLS</option>
-              </select>
+                <SelectTrigger id="byob-transport" className="w-full sm:w-36">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="tcp">TCP</SelectItem>
+                  <SelectItem value="udp">UDP</SelectItem>
+                  <SelectItem value="tls">TLS</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
+            <Collapsible className="rounded-lg border">
+              <CollapsibleTrigger
+                render={<Button type="button" variant="ghost" className="group h-auto w-full justify-between px-3 py-2.5 text-left" />}
+              >
+                Our SIP URI for inbound calls
+                <ChevronDownIcon className="size-4 text-muted-foreground group-data-panel-open:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="space-y-2 border-t px-3 py-3">
+                <p className="text-sm text-muted-foreground">
+                  Use this URI in your SIP provider’s origination settings.
+                </p>
+                <code className="block break-all rounded-md border bg-background px-3 py-2 text-xs">
+                  sip:1go6ic5899d.sip.livekit.cloud
+                </code>
+                <p className="text-sm text-muted-foreground">
+                  To choose a region, insert its code before <code>.sip.livekit.cloud</code>.
+                  For India, use <code className="break-all">sip:1go6ic5899d.india.sip.livekit.cloud</code>.
+                  For Europe, replace <code>india</code> with <code>eu</code>.
+                </p>
+              </CollapsibleContent>
+            </Collapsible>
+          </div>
+
+          <DialogFooter className="items-end border-t px-5 py-4">
             <ByobSaveActions />
           </DialogFooter>
         </form>
