@@ -1,5 +1,5 @@
 // src/main.ts
-import { ServerOptions, cli, defineAgent, inference, voice as voice10 } from "@livekit/agents";
+import { ServerOptions, cli, defineAgent, inference, voice as voice11 } from "@livekit/agents";
 import dotenv from "dotenv";
 import { existsSync } from "fs";
 import { fileURLToPath } from "url";
@@ -428,7 +428,6 @@ function registerSessionDataHooks({ ctx, session, agentConfig }) {
       const ended = agentConfig.channel === "chat" ? await webhook_global_level_webhooks_chat_ended_action(report, agentConfig.id, agentConfig) : await webhook_global_level_webhooks_call_ended_action({ report, agentId: agentConfig.id, agentConfig, callType, fromNumber, toNumber });
       const reportJson = voice.sessionReportToJSON({ ...report, events: [.../* @__PURE__ */ new Set([...report.events, ...closeEvents])] });
       const result = await sendSessionReport(reportJson, agentConfig.id, ctx, callType, fromNumber, toNumber);
-      await publishLangfuseCallScore(ctx.job.room?.sid, report.timestamp, result?.derived_call_analysis?.call_successful);
       if (ended && result?.derived_call_analysis) {
         await webhook_global_level_webhooks_analyzed_action(agentConfig, ended, result.derived_call_analysis);
       }
@@ -493,39 +492,6 @@ function webhook_global_level_webhooks_transcript_updated_client({ ctx, session,
     });
     void webhook_global_level_webhooks_transcript_updated_action(report, agentConfig, callType, "ongoing");
   });
-}
-async function publishLangfuseCallScore(sessionId, reportTimestamp, successful) {
-  const {
-    LANGFUSE_BASE_URL: baseUrl,
-    LANGFUSE_PUBLIC_KEY: publicKey,
-    LANGFUSE_SECRET_KEY: secretKey
-  } = process.env;
-  if (!sessionId || typeof successful !== "boolean" || !baseUrl || !publicKey || !secretKey) return;
-  try {
-    const endpoint = `${baseUrl.replace(/\/+$/, "")}/api/public/scores`;
-    const auth = Buffer.from(`${publicKey}:${secretKey}`).toString("base64");
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${auth}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify([{
-        id: `${sessionId}-call_successful`,
-        sessionId,
-        name: "call_successful",
-        dataType: "BOOLEAN",
-        value: successful ? 1 : 0,
-        timestamp: new Date(reportTimestamp).toISOString()
-      }]),
-      signal: AbortSignal.timeout(2e3)
-    });
-    if (!response.ok) {
-      console.warn("Langfuse rejected call score", { sessionId, status: response.status });
-    }
-  } catch (error) {
-    console.warn("Failed to publish Langfuse call score", { sessionId, error });
-  }
 }
 
 // src/webhooks/agent-and-global-webhook-handler.ts
@@ -11240,7 +11206,7 @@ async function createVoiceStack(agentId, agentConfig) {
     } : {}
   });
   const voiceId = agentConfig.config.voiceId?.trim() || "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4";
-  let voice_updated = VOICES_UPDATED.find((voice11) => voice11.voice_id === voiceId);
+  let voice_updated = VOICES_UPDATED.find((voice12) => voice12.voice_id === voiceId);
   if (!voice_updated) {
     voice_updated = await solveCustomVoice(agentId, voiceId);
   }
@@ -11671,8 +11637,40 @@ async function getConversationalFlowConfig(agentId) {
   return await response.json();
 }
 
-// src/data-hooks/tool-events.ts
+// src/data-hooks/auto-egress-stop-egress.ts
 import { voice as voice5 } from "@livekit/agents";
+import { EgressClient } from "livekit-server-sdk";
+function registerAutoEgressStop(ctx, session) {
+  const roomName = ctx.job.room?.name;
+  if (!roomName) throw new Error("Room name is missing from job");
+  let stopEgressTask;
+  session.once(voice5.AgentSessionEventTypes.Close, (event) => {
+    if (event.reason === voice5.CloseReason.PARTICIPANT_DISCONNECTED) {
+      stopEgressTask = stopRoomCompositeEgress(roomName);
+    }
+  });
+  ctx.addShutdownCallback(async () => {
+    await stopEgressTask;
+  });
+}
+async function stopRoomCompositeEgress(roomName) {
+  try {
+    const egress = new EgressClient(process.env.LIVEKIT_URL, process.env.LIVEKIT_API_KEY, process.env.LIVEKIT_API_SECRET);
+    const recordings = await egress.listEgress({ roomName, active: true });
+    await Promise.all(recordings.filter((recording) => recording.request.case === "roomComposite").map(async ({ egressId }) => {
+      try {
+        await egress.stopEgress(egressId);
+      } catch (error) {
+        console.warn("Failed to stop LiveKit egress", { roomName, egressId, error });
+      }
+    }));
+  } catch (error) {
+    console.warn("Failed to list LiveKit egress", { roomName, error });
+  }
+}
+
+// src/data-hooks/tool-events.ts
+import { voice as voice6 } from "@livekit/agents";
 
 // ../app/agents/_components/main/agent-session-tertiary-server.ts
 var PER_SESSION_TEST_TYPE = {
@@ -11729,9 +11727,9 @@ function registerToolExecutionEvents(ctx, session) {
       })().catch((error) => console.error("Failed to publish tool execution event", error));
     }
   };
-  session.on(voice5.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
+  session.on(voice6.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
   ctx.addShutdownCallback(async () => {
-    session.off(voice5.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
+    session.off(voice6.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
   });
 }
 
@@ -11750,7 +11748,7 @@ function resolveSpeechSettingsPronunciation(tts, dictionary) {
     return transforms;
   }
   const replacements = /* @__PURE__ */ new Map();
-  const segmenter2 = new Intl.Segmenter("en", { granularity: "grapheme" });
+  const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
   for (const entry of dictionary) {
     const word = entry.word.trim();
     let phoneme = entry.phoneme.trim();
@@ -11763,7 +11761,7 @@ function resolveSpeechSettingsPronunciation(tts, dictionary) {
     }
     let pronunciation = "";
     if (isCartesia) {
-      pronunciation = phoneme.split(/\s+/).map((part) => `<<${part.includes("|") ? part : Array.from(segmenter2.segment(part), ({ segment }) => segment).filter((symbol) => symbol !== ".").join("|")}>>`).join(" ");
+      pronunciation = phoneme.split(/\s+/).map((part) => `<<${part.includes("|") ? part : Array.from(segmenter.segment(part), ({ segment }) => segment).filter((symbol) => symbol !== ".").join("|")}>>`).join(" ");
     }
     if (isElevenLabs) {
       pronunciation = `<phoneme alphabet="ipa" ph="${escapeXml(phoneme)}">${escapeXml(word)}</phoneme>`;
@@ -11822,7 +11820,7 @@ function realtime_transcription_resolveDenoisingMode(config) {
 }
 
 // src/agent-config/call-settings/call-settings-detect-voicemail.ts
-import { voice as voice7 } from "@livekit/agents";
+import { voice as voice8 } from "@livekit/agents";
 function registerCallSettingsDetectVoicemail(ctx, session, { channel, config }) {
   const option = config.voicemail_option;
   if (!shouldDetectCallSettings(channel, config)) return;
@@ -11835,25 +11833,25 @@ function registerCallSettingsDetectVoicemail(ctx, session, { channel, config }) 
   let closing;
   function cleanup() {
     closed = true;
-    session.off(voice7.AgentSessionEventTypes.Close, cleanup);
+    session.off(voice8.AgentSessionEventTypes.Close, cleanup);
     return closing ??= (detector?.aclose() ?? Promise.resolve()).catch((error) => {
       console.warn("[Voicemail] Failed to close detection:", error);
     });
   }
   async function detect() {
     try {
-      detector = new voice7.AMD(session, { interruptOnMachine: false, waitUntilFinished: true, ...prompt ? { prompt } : {} });
-      session.once(voice7.AgentSessionEventTypes.Close, cleanup);
+      detector = new voice8.AMD(session, { interruptOnMachine: false, waitUntilFinished: true, ...prompt ? { prompt } : {} });
+      session.once(voice8.AgentSessionEventTypes.Close, cleanup);
       ctx.addShutdownCallback(cleanup);
       const predictionPromise = detector.execute();
       session.resumeReplyAuthorization();
       const prediction = await predictionPromise;
       if (closed) return;
-      if (prediction.category === voice7.AMDCategory.MACHINE_IVR) {
+      if (prediction.category === voice8.AMDCategory.MACHINE_IVR) {
         if (await resolveCallSettingsAndroidIosScreening(config, prediction.category, session, closed)) return;
         if (await resolveCallSettingsIvrDetection(config, prediction.category, session, closed)) return;
       }
-      if (!handlesVoicemail || prediction.category !== voice7.AMDCategory.MACHINE_VM) return;
+      if (!handlesVoicemail || prediction.category !== voice8.AMDCategory.MACHINE_VM) return;
       handlingVoicemail = true;
       session.input.setAudioEnabled(false);
       await session.interrupt({ force: true }).await;
@@ -11887,7 +11885,7 @@ function shouldDetectCallSettings(channel, config) {
   return channel === "voice" && Boolean(config.voicemail_option || config.ivr_option || config.call_screening_option);
 }
 async function resolveCallSettingsIvrDetection(config, category, session, closed) {
-  if (!config.ivr_option || category !== voice7.AMDCategory.MACHINE_IVR) return false;
+  if (!config.ivr_option || category !== voice8.AMDCategory.MACHINE_IVR) return false;
   session.input.setAudioEnabled(false);
   await session.interrupt({ force: true }).await;
   if (!closed) session.shutdown({ drain: false, reason: "ivr_reached" });
@@ -11895,7 +11893,7 @@ async function resolveCallSettingsIvrDetection(config, category, session, closed
 }
 async function resolveCallSettingsAndroidIosScreening(config, category, session, closed) {
   const option = config.call_screening_option;
-  if (!option || category !== voice7.AMDCategory.MACHINE_IVR) return false;
+  if (!option || category !== voice8.AMDCategory.MACHINE_IVR) return false;
   const identity = option.agent_identity.trim();
   const purpose = option.call_purpose.trim();
   const response = [identity && `Hi, this is ${identity}.`, purpose && `I'm calling to ${purpose}.`].filter(Boolean).join(" ");
@@ -11904,7 +11902,7 @@ async function resolveCallSettingsAndroidIosScreening(config, category, session,
 }
 
 // src/agent-config/call-settings/call-settings-user-dtmf.ts
-import { voice as voice8 } from "@livekit/agents";
+import { voice as voice9 } from "@livekit/agents";
 import { RoomEvent } from "@livekit/rtc-node";
 function resolveUserDtmfSettings({ channel, config }) {
   if (channel !== "voice" || !config.allow_user_dtmf) return null;
@@ -11918,7 +11916,7 @@ function registerCallSettingsUserDtmf(ctx, session, agent) {
   const settings = resolveUserDtmfSettings(agent);
   if (!settings) return;
   const { digitLimit, timeoutMs: timeoutMs2, terminationKey, allowInterruption } = settings;
-  const events = voice8.AgentSessionEventTypes;
+  const events = voice9.AgentSessionEventTypes;
   let buffer = "";
   let timer;
   let closed = false;
@@ -11980,12 +11978,12 @@ function registerCallSettingsUserDtmf(ctx, session, agent) {
 }
 
 // src/agent-config/call-settings/call-settings-end-call-on-silence.ts
-import { voice as voice9 } from "@livekit/agents";
+import { voice as voice10 } from "@livekit/agents";
 import { RoomEvent as RoomEvent2 } from "@livekit/rtc-node";
 function registerCallSettingsEndCallOnSilence(ctx, session, { channel, config }) {
   const timeoutMs2 = config.end_call_after_silence_ms;
   if (channel !== "voice" || typeof timeoutMs2 !== "number" || !Number.isFinite(config.end_call_after_silence_ms) || timeoutMs2 <= 0) return;
-  const events = voice9.AgentSessionEventTypes;
+  const events = voice10.AgentSessionEventTypes;
   let timer;
   let closed = false;
   function clearTimer() {
@@ -12036,121 +12034,11 @@ var INTERNATION_PHONE_NUMBER_SCHEMA = z6.string().trim().regex(
 import { telemetry } from "@livekit/agents";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { BatchSpanProcessor, NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
-
-// src/langfuse/langfuse-asr-scores.ts
-function createLangfuseAsrScores(endpoint, auth) {
-  const pending = /* @__PURE__ */ new Set();
-  let useDeepgramConfidence = false;
-  let referenceWords = [];
-  const recognizedWords = [];
-  function send(scores) {
-    if (!scores.length) return;
-    const request = fetch(endpoint, {
-      method: "POST",
-      headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/json" },
-      body: JSON.stringify(scores),
-      signal: AbortSignal.timeout(5e3)
-    }).then(async (response) => {
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      if (response.status === 207) {
-        const result = await response.json();
-        if (result.errors?.length) throw new Error(`${result.errors.length} rejected scores`);
-      }
-    }).catch((error) => {
-      console.warn("Langfuse voice score export failed", error instanceof Error ? error.message : "Unknown error");
-    }).finally(() => {
-      pending.delete(request);
-    });
-    pending.add(request);
-  }
-  async function flush() {
-    await Promise.all(pending);
-  }
-  const processor = {
-    onStart() {
-    },
-    onEnd(span) {
-      const { traceId, spanId: observationId } = span.spanContext();
-      const scores = [];
-      const add = (name, value) => scores.push({
-        id: `${name}-${traceId}-${observationId}`,
-        name,
-        value,
-        dataType: "NUMERIC",
-        traceId,
-        observationId
-      });
-      if (span.name === "user_turn") {
-        const transcript = span.attributes["lk.pii.user_transcript"];
-        if (typeof transcript !== "string" || !transcript.trim()) return;
-        if (referenceWords.length) recognizedWords.push(...words(transcript));
-        const delay = span.attributes["lk.transcription_delay"];
-        const endOfTurnDelay = span.attributes["lk.end_of_turn_delay"];
-        if (typeof delay === "number" && Number.isFinite(delay) && (delay > 0 || delay === 0 && typeof endOfTurnDelay === "number" && endOfTurnDelay > 0)) add("asr_final_transcript_delay_ms", delay);
-        const confidence = span.attributes["lk.transcript_confidence"];
-        if (useDeepgramConfidence && typeof confidence === "number" && confidence > 0 && confidence <= 1) {
-          add("asr_transcript_confidence", confidence);
-        }
-      }
-      if (span.name === "agent_session" && referenceWords.length) {
-        add("voice_asr_word_error_ratio", wordEdits(referenceWords, recognizedWords) / referenceWords.length);
-        referenceWords = [];
-        recognizedWords.length = 0;
-      }
-      if (span.name === "agent_turn") {
-        const replyLatencySeconds = span.attributes["lk.e2e_latency"];
-        if (typeof replyLatencySeconds === "number" && replyLatencySeconds >= 0) {
-          const replyLatencyMs = replyLatencySeconds * 1e3;
-          if (Number.isFinite(replyLatencyMs)) add("voice_reply_latency_ms", replyLatencyMs);
-        }
-      }
-      send(scores);
-    },
-    forceFlush: flush,
-    shutdown: flush
-  };
-  return {
-    processor,
-    configure(sttLabel, jobMetadata) {
-      useDeepgramConfidence = sttLabel === "deepgram.STT";
-      const { asr_reference_transcript: reference } = JSON.parse(jobMetadata);
-      referenceWords = typeof reference === "string" ? words(reference) : [];
-      recognizedWords.length = 0;
-    }
-  };
-}
-var segmenter = new Intl.Segmenter(void 0, { granularity: "word" });
-function words(transcript) {
-  return Array.from(segmenter.segment(transcript.normalize("NFKC").toLowerCase())).filter((segment) => segment.isWordLike).map((segment) => segment.segment);
-}
-function wordEdits(reference, recognized) {
-  let previous = Array.from({ length: recognized.length + 1 }, (_, index) => index);
-  let current = new Array(previous.length);
-  for (const [index, word] of reference.entries()) {
-    current[0] = index + 1;
-    for (const [position, candidate] of recognized.entries()) {
-      current[position + 1] = Math.min(
-        previous[position + 1] + 1,
-        current[position] + 1,
-        previous[position] + Number(word !== candidate)
-      );
-    }
-    [previous, current] = [current, previous];
-  }
-  return previous[recognized.length];
-}
-
-// src/langfuse/langfuse-set-span-providers.ts
 var LangfuseSpanProcessor = class extends BatchSpanProcessor {
   onEnding(span) {
-    const ttfbSeconds = span.attributes["lk.response.ttfb"];
-    const completionStartKey = "langfuse.observation.completion_start_time";
-    if (span.name !== "tts_node" || span.attributes[completionStartKey] !== void 0 || typeof ttfbSeconds !== "number" || !Number.isFinite(ttfbSeconds) || ttfbSeconds < 0) return;
-    const [seconds, nanoseconds] = span.startTime;
-    const completionStart = new Date(seconds * 1e3 + nanoseconds / 1e6 + ttfbSeconds * 1e3);
-    if (Number.isFinite(completionStart.getTime())) {
-      span.setAttribute(completionStartKey, completionStart.toISOString());
-    }
+    resolveTtfb(span);
+    resolveLlmNodeError(span);
+    resolveSTTNodeError(span);
   }
 };
 function setLangfuseSpanProviders() {
@@ -12161,39 +12049,62 @@ function setLangfuseSpanProviders() {
     console.warn("Langfuse tracing disabled due to incomplete or invalid configuration");
     return;
   }
+  endpoint.pathname = `${endpoint.pathname.replace(/\/+$/, "")}/api/public/otel/v1/traces`;
   endpoint.search = "";
   endpoint.hash = "";
-  const apiPath = `${endpoint.pathname.replace(/\/+$/, "")}/api/public`;
   const auth = Buffer.from(`${publicKey}:${secretKey}`).toString("base64");
-  endpoint.pathname = `${apiPath}/scores`;
-  const asrScores = createLangfuseAsrScores(new URL(endpoint), auth);
-  endpoint.pathname = `${apiPath}/otel/v1/traces`;
   const exporter = new OTLPTraceExporter({ url: endpoint.href, headers: { Authorization: `Basic ${auth}`, "x-langfuse-ingestion-version": "4" } });
   const fanout = new telemetry.FanoutSpanProcessor();
   const provider = new NodeTracerProvider({ spanProcessors: [fanout] });
   provider.register();
   telemetry.setTracerProvider(provider, { allowPii: true, registerSpanProcessor: (spanProcessor) => fanout.add(spanProcessor) });
   fanout.add(new LangfuseSpanProcessor(exporter));
-  fanout.add(asrScores.processor);
-  return { configureAsr: asrScores.configure, shutdown: () => provider.shutdown() };
+  return { shutdown: () => provider.shutdown() };
+}
+function resolveTtfb(span) {
+  const ttfbSeconds = span.attributes["lk.response.ttfb"];
+  const completionStartKey = "langfuse.observation.completion_start_time";
+  if (span.name !== "tts_node" || span.attributes[completionStartKey] !== void 0 || typeof ttfbSeconds !== "number" || !Number.isFinite(ttfbSeconds) || ttfbSeconds < 0) return;
+  const [seconds, nanoseconds] = span.startTime;
+  const completionStart = new Date(seconds * 1e3 + nanoseconds / 1e6 + ttfbSeconds * 1e3);
+  if (Number.isFinite(completionStart.getTime())) {
+    span.setAttribute(completionStartKey, completionStart.toISOString());
+  }
+}
+function resolveLlmNodeError(span) {
+  if (span.name !== "llm_node") return;
+  const errorType = span.attributes["error.type"];
+  if (typeof errorType !== "string" || !errorType.trim() || errorType === "AbortError") return;
+  span.setAttribute("langfuse.observation.level", "ERROR");
+}
+function resolveSTTNodeError(span) {
+  if (span.name !== "stt_node") return;
+  const errorType = span.attributes["error.type"];
+  if (typeof errorType !== "string" || !errorType.trim() || errorType === "AbortError") return;
+  span.setAttribute("langfuse.observation.level", "ERROR");
 }
 
 // src/main.ts
+import { RoomServiceClient, ServerError } from "livekit-server-sdk";
 dotenv.config({ path: ".env.local" });
 var main_default = defineAgent({
   prewarm: (proc) => {
-    proc.userData.langfuse = setLangfuseSpanProviders();
+    proc.userData.shutdownLangfuse = setLangfuseSpanProviders();
   },
   entry: async (ctx) => {
-    const langfuse = ctx.proc.userData.langfuse;
-    if (langfuse) ctx.addShutdownCallback(langfuse.shutdown);
+    const shutdownLangfuse = ctx.proc.userData.shutdownLangfuse;
+    if (typeof shutdownLangfuse === "function") {
+      ctx.addShutdownCallback(async () => {
+        await shutdownLangfuse();
+      });
+    }
     const agentId = getAgentIdFromJob(ctx);
     const agentConfig = await getAgentConfig(agentId, ctx);
     provisionForOverRideAgentChannelType(agentConfig, ctx.job.room?.name);
     const { llm: llm3, stt, tts } = await createVoiceStack(agentId, agentConfig);
-    if (agentConfig.channel === "voice") langfuse?.configureAsr(stt.label, ctx.job.metadata);
     const agent = await createRuntimeAgent(agentId, agentConfig);
     const session = createSession({ llm: llm3, stt, tts }, agentConfig);
+    if (agentConfig.channel === "voice") registerAutoEgressStop(ctx, session);
     registerToolExecutionEvents(ctx, session);
     registerSpeechSettingsReminders(ctx, session, agentConfig);
     await session.start({ agent, room: ctx.room, ...getSessionStartOptions(agentConfig) });
@@ -12223,7 +12134,7 @@ async function createRuntimeAgent(agentId, agentConfig) {
 }
 function createSession({ llm: llm3, stt, tts }, { channel, config }) {
   const isChat = channel === "chat";
-  return new voice10.AgentSession({
+  return new voice11.AgentSession({
     llm: llm3,
     ...isChat ? { vad: null, turnHandling: { turnDetection: null } } : {
       stt,
@@ -12260,7 +12171,7 @@ function registerSpeechSettingsReminders(ctx, session, { channel, config }) {
   const interval = config.reminder_trigger_ms ?? 1e4;
   const maxCount = Math.floor(config.reminder_max_count ?? 1);
   if (channel !== "voice" || interval <= 0 || maxCount <= 0) return;
-  const events = voice10.AgentSessionEventTypes;
+  const events = voice11.AgentSessionEventTypes;
   let count = 0;
   let hasSpoken = false;
   let closed = false;
@@ -12333,9 +12244,9 @@ async function resolveAmbientSound(ctx, session, agentConfig) {
     console.warn(`Background sound file missing: ${source}`);
     return;
   }
-  const backgroundAudio = new voice10.BackgroundAudioPlayer({ ambientSound: { source, volume: 0.3 } });
+  const backgroundAudio = new voice11.BackgroundAudioPlayer({ ambientSound: { source, volume: 0.3 } });
   ctx.addShutdownCallback(() => backgroundAudio.close());
-  session.once(voice10.AgentSessionEventTypes.Close, () => {
+  session.once(voice11.AgentSessionEventTypes.Close, () => {
     void backgroundAudio.close();
   });
   await backgroundAudio.start({ room: ctx.room, agentSession: session });
