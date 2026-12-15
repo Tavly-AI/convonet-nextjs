@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server"
 const s3 = new S3Client({ region: "eu-central-1" })
 
 export async function GET(req: NextRequest) {
-    const bucket = process.env.CONVONENT_AWS_BUCKET
+    const bucket = process.env.EGRESS_RECORDINGS_S3_BUCKET
     if (!bucket) { return NextResponse.json({ error: "S3 bucket is not configured" }, { status: 500 }) }
 
     const url = req.nextUrl.searchParams.get("url")

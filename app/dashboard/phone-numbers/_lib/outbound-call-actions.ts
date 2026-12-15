@@ -244,7 +244,7 @@ export async function start_livekit_agent_auto_egress(livekit: LiveKitAPI, roomN
   const accessKey = process.env.AWS_ACCESS_KEY_ID
   const secret = process.env.AWS_SECRET_ACCESS_KEY
   const region = process.env.AWS_REGION
-  const bucket = process.env.CONVONENT_AWS_BUCKET
+  const bucket = process.env.EGRESS_RECORDINGS_S3_BUCKET
   const prefix = process.env.EGRESS_RECORDINGS_S3_BUCKET_PREFIX?.replace(/^\/+|\/+$/g, "")
   if (!accessKey || !secret || !region || !bucket || !prefix) {
     console.warn("LiveKit auto egress requires S3 recording configuration.")
@@ -274,7 +274,7 @@ export async function start_livekit_agent_auto_egress_inbound_calls(): Promise<R
   const accessKey = process.env.AWS_ACCESS_KEY_ID
   const secret = process.env.AWS_SECRET_ACCESS_KEY
   const region = process.env.AWS_REGION
-  const bucket = process.env.CONVONENT_AWS_BUCKET
+  const bucket = process.env.EGRESS_RECORDINGS_S3_BUCKET
   const prefix = process.env.EGRESS_RECORDINGS_S3_BUCKET_PREFIX?.replace(/^\/+|\/+$/g, "")
   if (!accessKey || !secret || !region || !bucket || !prefix) {
     console.warn("LiveKit auto egress requires S3 recording configuration.")

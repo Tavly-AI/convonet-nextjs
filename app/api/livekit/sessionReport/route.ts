@@ -188,7 +188,7 @@ function deriveLatency(chatHistory: LiveKitSessionReportPayload["report"]["chat_
 }
 
 function deriveRecording(report: LiveKitSessionReportPayload["report"],): Pick<CallRecordDatabaseData, | "recording_url" | "recording_multi_channel_url"> {
-  const bucket = process.env.CONVONENT_AWS_BUCKET
+  const bucket = process.env.EGRESS_RECORDINGS_S3_BUCKET
   const region = process.env.AWS_REGION
   const prefix = process.env.EGRESS_RECORDINGS_S3_BUCKET_PREFIX?.replace(/^\/+|\/+$/g, "",)
 

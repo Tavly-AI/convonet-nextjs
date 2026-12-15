@@ -4,7 +4,7 @@ import "server-only"
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
 
 export async function scrubbed_post_session_uploadScrubbedAudioToS3(callId: string, audioUrl: string) {
-    const bucket = process.env.CONVONENT_AWS_BUCKET
+    const bucket = process.env.EGRESS_RECORDINGS_S3_BUCKET
     const region = process.env.AWS_REGION
     const prefix = process.env.EGRESS_RECORDINGS_S3_BUCKET_PREFIX?.replace(/^\/+|\/+$/g, "")
     if (!bucket || !region || !prefix) throw new Error("S3 recordings storage is not configured")
