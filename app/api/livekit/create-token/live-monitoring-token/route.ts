@@ -1,3 +1,4 @@
+import { LIVEKIT_URL_OPTIONS } from "@/lib/constants"
 import { randomUUID } from "crypto"
 import { AccessToken, TrackSource } from "livekit-server-sdk"
 import { NextResponse } from "next/server"
@@ -23,10 +24,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "callId is required" }, { status: 400 })
     }
 
-    const url = process.env.LIVEKIT_URL
+    const url = LIVEKIT_URL_OPTIONS.DEFAULT
     const apiKey = process.env.LIVEKIT_API_KEY
     const apiSecret = process.env.LIVEKIT_API_SECRET
-    if (!url || !apiKey || !apiSecret) { return NextResponse.json({ error: "LiveKit is not configured" }, { status: 500 }) }
+    if (!apiKey || !apiSecret) { return NextResponse.json({ error: "LiveKit is not configured" }, { status: 500 }) }
 
     try {
         const user = await prisma.user.findUnique({

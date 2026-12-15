@@ -17,7 +17,7 @@ import { registerCallSettingsDetectVoicemail } from './agent-config/call-setting
 import { registerCallSettingsUserDtmf } from './agent-config/call-settings/call-settings-user-dtmf.ts';
 import { registerCallSettingsEndCallOnSilence } from './agent-config/call-settings/call-settings-end-call-on-silence.ts';
 import { PER_SESSION_TEST_TYPE } from '../../app/agents/_components/main/agent-session-tertiary-server.ts'
-import { VOICE_RUNTIME_AGENT_NAME } from '../../lib/constants.ts'
+import { LIVEKIT_URL_OPTIONS, VOICE_RUNTIME_AGENT_NAME } from '../../lib/constants.ts'
 import { setLangfuseSpanProviders } from './langfuse/langfuse-set-span-providers.ts';
 import {
   webhook_global_level_webhooks_call_started_action,
@@ -64,6 +64,7 @@ cli.runApp(
   new ServerOptions({
     agent: fileURLToPath(import.meta.url),
     agentName: VOICE_RUNTIME_AGENT_NAME,
+    wsURL: LIVEKIT_URL_OPTIONS.DEFAULT,
   }),
 );
 
@@ -128,7 +129,7 @@ async function check_if_InboundCaller_is_available(ctx: JobContext): Promise<boo
   const roomName = ctx.job.room?.name;
   if (!roomName?.startsWith("inbound-")) return true;
 
-  const rooms = new RoomServiceClient(process.env.LIVEKIT_URL!, process.env.LIVEKIT_API_KEY!, process.env.LIVEKIT_API_SECRET!,);
+  const rooms = new RoomServiceClient(LIVEKIT_URL_OPTIONS.DEFAULT, process.env.LIVEKIT_API_KEY!, process.env.LIVEKIT_API_SECRET!,);
 
   const participants = await rooms.listParticipants(roomName).catch((error) => { if (error instanceof ServerError && error.code === "not_found") return []; throw error; });
   if (participants.some((participant) => participant.kind === ParticipantInfo_Kind.SIP)) { return true; }

@@ -1,5 +1,5 @@
 import { AccessToken, LiveKitAPI } from "livekit-server-sdk"
-import { start_livekit_agent_auto_egress } from "@/app/dashboard/phone-numbers/_lib/outbound-call-actions"
+import { liveKit_dynamic_url_resolve_global, start_livekit_agent_auto_egress } from "@/app/dashboard/phone-numbers/_lib/outbound-call-actions"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 
@@ -30,18 +30,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "agentId is required" }, { status: 400 })
     }
 
-    const url = process.env.LIVEKIT_URL
+    const url = await liveKit_dynamic_url_resolve_global(request.headers.get("x-vercel-ip-country"))
     const apiKey = process.env.LIVEKIT_API_KEY
     const apiSecret = process.env.LIVEKIT_API_SECRET
     if (!url || !apiKey || !apiSecret) { return NextResponse.json({ error: "LiveKit is not configured" }, { status: 500 }) }
-
-    const country = request.headers.get("x-vercel-ip-country")
-    const continent = request.headers.get("x-vercel-ip-continent")
-    let resolved_livekit_regional_url = url
-    if (url === "wss://convonet-staging-1ac5bhjb.livekit.cloud") {
-        if (country === "IN") { resolved_livekit_regional_url = "wss://convonet-staging-1ac5bhjb.india.rtc.livekit.cloud" }
-        else if (continent === "EU") { resolved_livekit_regional_url = "wss://convonet-staging-1ac5bhjb.eu.rtc.livekit.cloud" }
-    }
 
     try {
 
@@ -61,7 +53,7 @@ export async function POST(request: Request) {
             canPublishData: true,
         })
 
-        const livekit = new LiveKitAPI({ host: resolved_livekit_regional_url, apiKey, secret: apiSecret })
+        const livekit = new LiveKitAPI({ host: url, apiKey, secret: apiSecret })
         const session_jobMetadata: Session_agent_JobMetadata = {
             agentId: input.agentId,
             session_dynamic_variables: await Session_agent_JobMetadata_DynamicVariables(),
@@ -77,7 +69,7 @@ export async function POST(request: Request) {
 
         return NextResponse.json({
             token: await token.toJwt(),
-            url: resolved_livekit_regional_url,
+            url,
             roomName,
             identity,
             agentName: VOICE_RUNTIME_AGENT_NAME,

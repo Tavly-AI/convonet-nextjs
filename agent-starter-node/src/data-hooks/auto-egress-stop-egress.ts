@@ -1,3 +1,4 @@
+import { LIVEKIT_URL_OPTIONS } from '../../../lib/constants.ts';
 import { voice, type JobContext } from '@livekit/agents';
 import { EgressClient } from 'livekit-server-sdk';
 
@@ -16,7 +17,7 @@ export function registerAutoEgress_StopEgressManualy(ctx: JobContext, session: v
 
 async function stopRoomCompositeEgress(roomName: string): Promise<void> {
     try {
-        const egress = new EgressClient(process.env.LIVEKIT_URL!, process.env.LIVEKIT_API_KEY!, process.env.LIVEKIT_API_SECRET!);
+        const egress = new EgressClient(LIVEKIT_URL_OPTIONS.DEFAULT, process.env.LIVEKIT_API_KEY!, process.env.LIVEKIT_API_SECRET!);
 
         const recordings = await egress.listEgress({ roomName, active: true });
         await Promise.all(recordings.filter((recording) => recording.request.case === 'roomComposite')

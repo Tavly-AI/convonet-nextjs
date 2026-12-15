@@ -1,5 +1,6 @@
 "use server"
 
+import { LIVEKIT_URL_OPTIONS } from "@/lib/constants"
 import { ParticipantInfo_Kind } from "@livekit/protocol"
 import { RoomServiceClient, ServerError } from "livekit-server-sdk"
 
@@ -23,11 +24,11 @@ async function getAuthorizedCall(callId: string) {
 
     if (!call) throw new Error("Call not found")
 
-    const url = process.env.LIVEKIT_URL
+    const url = LIVEKIT_URL_OPTIONS.DEFAULT
     const apiKey = process.env.LIVEKIT_API_KEY
     const apiSecret = process.env.LIVEKIT_API_SECRET
 
-    if (!url || !apiKey || !apiSecret) throw new Error("LiveKit is not configured")
+    if (!apiKey || !apiSecret) throw new Error("LiveKit is not configured")
 
     return { call, livekit: new RoomServiceClient(url, apiKey, apiSecret) }
 }

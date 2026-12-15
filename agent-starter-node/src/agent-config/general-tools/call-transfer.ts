@@ -1,3 +1,4 @@
+import { LIVEKIT_URL_OPTIONS } from '../../../../lib/constants.ts';
 import { type Agent, getJobContext, handoff, tool, type voice, workflows } from '@livekit/agents';
 import { ParticipantKind } from '@livekit/rtc-node';
 import { LiveKitAPI } from 'livekit-server-sdk';
@@ -148,10 +149,10 @@ export function getRingingTimeoutSeconds(config: TransferCallTool): number {
 // config functions
 
 function createLiveKitApi(): LiveKitAPI | null {
-  const host = process.env.LIVEKIT_URL;
+  const host = LIVEKIT_URL_OPTIONS.DEFAULT;
   const apiKey = process.env.LIVEKIT_API_KEY;
   const secret = process.env.LIVEKIT_API_SECRET;
-  return host && apiKey && secret ? new LiveKitAPI({ host, apiKey, secret }) : null;
+  return apiKey && secret ? new LiveKitAPI({ host, apiKey, secret }) : null;
 }
 
 function getSipHeaders(config: TransferCallTool): Record<string, string> | undefined {

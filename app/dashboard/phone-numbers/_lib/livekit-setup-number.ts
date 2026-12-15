@@ -13,7 +13,7 @@ import {
 import { SipClient } from "livekit-server-sdk"
 
 import { prisma } from "@/lib/prisma"
-import { VOICE_RUNTIME_AGENT_NAME } from "@/lib/constants"
+import { LIVEKIT_URL_OPTIONS, VOICE_RUNTIME_AGENT_NAME } from "@/lib/constants"
 import type { setupBtobModal_destinationCountry } from "../_components/side-display/setup-byob-modal"
 import { start_livekit_agent_auto_egress_inbound_calls } from "./outbound-call-actions"
 
@@ -49,11 +49,11 @@ export type LiveKitUpdateNumberInput = {
 }
 
 function getSipClient() {
-    const livekitUrl = process.env.LIVEKIT_URL
+    const livekitUrl = LIVEKIT_URL_OPTIONS.DEFAULT
     const apiKey = process.env.LIVEKIT_API_KEY
     const apiSecret = process.env.LIVEKIT_API_SECRET
 
-    if (!livekitUrl || !apiKey || !apiSecret) {
+    if (!apiKey || !apiSecret) {
         throw new Error("LiveKit credentials are not configured.")
     }
 

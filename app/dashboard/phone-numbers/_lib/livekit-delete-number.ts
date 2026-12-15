@@ -1,3 +1,4 @@
+import { LIVEKIT_URL_OPTIONS } from "@/lib/constants"
 import { SipClient } from "livekit-server-sdk"
 
 import { prisma } from "@/lib/prisma"
@@ -19,9 +20,9 @@ function setList(values: string[]) {
 }
 
 function getSipClient() {
-    const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env
-    if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) { throw new Error("LiveKit credentials are not configured.") }
-    return new SipClient(LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET)
+    const { LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env
+    if (!LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) { throw new Error("LiveKit credentials are not configured.") }
+    return new SipClient(LIVEKIT_URL_OPTIONS.DEFAULT, LIVEKIT_API_KEY, LIVEKIT_API_SECRET)
 }
 
 export async function removeLiveKitNumber(input: RemoveLiveKitNumberInput) {

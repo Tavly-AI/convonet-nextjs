@@ -12,3 +12,9 @@ import { z } from "zod"
 export const INTERNATION_PHONE_NUMBER_SCHEMA = z.string().trim().regex(/^\+[1-9]\d{1,14}$/,
     "Use + followed by the country code and phone number (up to 15 digits), e.g. +919876543210."
 )
+
+export const LIVEKIT_URL_OPTIONS = {
+    DEFAULT: "wss://convonet-staging-1ac5bhjb.livekit.cloud",
+    IN: "wss://convonet-staging-1ac5bhjb.india.rtc.livekit.cloud",
+    EU: "wss://convonet-staging-1ac5bhjb.eu.rtc.livekit.cloud",
+} as const

@@ -9,7 +9,8 @@ import type { CallRecordDatabaseData, CallRecordDisconnectionReason } from "@/ap
 import type { Prisma } from "@/generated/prisma/client"
 import { getCurrentWorkspaceId } from "@/app/agents/_lib/helper-actions"
 import { Session_agent_JobMetadata_DynamicVariables, type Session_agent_JobMetadata } from "@/app/agents/_lib/session-storage/session_agent_job_metadata"
-import { AGENT_CHANNELS, INTERNATION_PHONE_NUMBER_SCHEMA, VOICE_RUNTIME_AGENT_NAME } from "@/lib/constants"
+import { parsePhoneNumberFromString } from "libphonenumber-js"
+import { AGENT_CHANNELS, INTERNATION_PHONE_NUMBER_SCHEMA, LIVEKIT_URL_OPTIONS, VOICE_RUNTIME_AGENT_NAME } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 
 const startOutboundTestCallSchema = z.object({
@@ -63,7 +64,7 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
   const outboundTrunkId = phoneNumber.sipTrunkConnection?.livekitOutboundTrunkId
   if (!outboundTrunkId) { throw new Error("LiveKit outbound trunk is not configured for this number.") }
 
-  const host = "wss://convonet-staging-1ac5bhjb.india.rtc.livekit.cloud"
+  const host = await liveKit_dynamic_url_resolve_global(parsePhoneNumberFromString(parsed.destinationNumber)?.country)
   const apiKey = process.env.LIVEKIT_API_KEY
   const secret = process.env.LIVEKIT_API_SECRET
   if (!host || !apiKey || !secret) { throw new Error("LiveKit credentials are not configured.") }
@@ -298,3 +299,20 @@ export async function start_livekit_agent_auto_egress_inbound_calls(): Promise<R
 // ====================================================================================
 // ======================== HANDLE AUTO EGRESS END ====================================
 // ====================================================================================
+
+
+// ====================================================================================
+// ====================== RESOLVE DYNAMIC LIVEKIT URL =================================
+// ====================================================================================
+
+const EU_COUNTRY_CODES = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE",]
+const INDIA_REGION_COUNTRY_CODES = ["IN", "BD", "BT", "CN", "MM", "NP", "PK", "LK", "MV"]
+
+const LIVEKIT_URL_BY_COUNTRY = new Map([
+  ...INDIA_REGION_COUNTRY_CODES.map(country => [country, LIVEKIT_URL_OPTIONS.IN] as const),
+  ...EU_COUNTRY_CODES.map(country => [country, LIVEKIT_URL_OPTIONS.EU] as const),
+])
+
+export async function liveKit_dynamic_url_resolve_global(country?: string | null) {
+  return LIVEKIT_URL_BY_COUNTRY.get(country ?? "") ?? LIVEKIT_URL_OPTIONS.DEFAULT
+}
