@@ -98,7 +98,7 @@ function createSession({ llm, stt, tts }: VoiceStack, { channel, config }: Runti
           turnDetection: new inference.TurnDetector(),
           endpointing: resolveSpeechSettingsResponsiveness(config),
           interruption: resolveSpeechSettingsInterruptionSensitivity(config),
-          preemptiveGeneration: { enabled: false },
+          preemptiveGeneration: { enabled: true, preemptiveTts: false },
         },
       }),
   });

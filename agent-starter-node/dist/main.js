@@ -11209,6 +11209,7 @@ async function createVoiceStack(agentId, agentConfig) {
   } else {
     llm3 = openai.LLM.withGroq({ model: "openai/gpt-oss-120b", temperature: boundedTemprature });
   }
+  llm3.prewarm();
   const languages = getProviderLanguages(agentConfig.config.language);
   const stt = new deepgram.STT({
     model: "nova-3",
@@ -12152,7 +12153,7 @@ function createSession({ llm: llm3, stt, tts }, { channel, config }) {
         turnDetection: new inference.TurnDetector(),
         endpointing: resolveSpeechSettingsResponsiveness(config),
         interruption: resolveSpeechSettingsInterruptionSensitivity(config),
-        preemptiveGeneration: { enabled: false }
+        preemptiveGeneration: { enabled: true, preemptiveTts: false }
       }
     }
   });

@@ -41,6 +41,7 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
     } else {
         llm = openai.LLM.withGroq({ model: "openai/gpt-oss-120b", temperature: boundedTemprature });
     }
+    llm.prewarm();
 
     // ============================================================
     // =========================== STT ============================
