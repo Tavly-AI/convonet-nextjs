@@ -63,7 +63,7 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
   const outboundTrunkId = phoneNumber.sipTrunkConnection?.livekitOutboundTrunkId
   if (!outboundTrunkId) { throw new Error("LiveKit outbound trunk is not configured for this number.") }
 
-  const host = process.env.LIVEKIT_URL
+  const host = "wss://convonet-staging-1ac5bhjb.india.rtc.livekit.cloud"
   const apiKey = process.env.LIVEKIT_API_KEY
   const secret = process.env.LIVEKIT_API_SECRET
   if (!host || !apiKey || !secret) { throw new Error("LiveKit credentials are not configured.") }
