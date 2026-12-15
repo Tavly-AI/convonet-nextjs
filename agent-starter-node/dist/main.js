@@ -143,14 +143,11 @@ import { handoff, tool } from "@livekit/agents";
 function getAgentIdFromJob(ctx) {
   const simulationAgentId = checkForSimulationAgent(ctx);
   if (simulationAgentId) return simulationAgentId;
-  if (!ctx.job.metadata) {
-    throw new Error("Job metadata is missing");
-  }
-  const metadata = JSON.parse(ctx.job.metadata);
-  if (!metadata.agentId) {
-    throw new Error("agentId is missing from job metadata");
-  }
-  return metadata.agentId;
+  const jobMetadata = JSON.parse(ctx.job.metadata);
+  if (jobMetadata.agentId) return jobMetadata.agentId;
+  const roomMetadata = JSON.parse(ctx.room.metadata || "{}");
+  if (roomMetadata.agentId) return roomMetadata.agentId;
+  throw new Error("agentId is missing from job and room metadata");
 }
 async function getAgentConfig(agentId, ctx) {
   const baseUrl = process.env.NEXTJS_APP_URL ?? "http://localhost:3000";
@@ -11640,7 +11637,7 @@ async function getConversationalFlowConfig(agentId) {
 // src/data-hooks/auto-egress-stop-egress.ts
 import { voice as voice5 } from "@livekit/agents";
 import { EgressClient } from "livekit-server-sdk";
-function registerAutoEgressStop(ctx, session) {
+function registerAutoEgress_StopEgressManualy(ctx, session) {
   const roomName = ctx.job.room?.name;
   if (!roomName) throw new Error("Room name is missing from job");
   let stopEgressTask;
@@ -12024,11 +12021,15 @@ function registerCallSettingsEndCallOnSilence(ctx, session, { channel, config })
 
 // ../lib/constants.ts
 import { z as z6 } from "zod";
-var VOICE_RUNTIME_AGENT_NAME = "my-agent-123123";
 var INTERNATION_PHONE_NUMBER_SCHEMA = z6.string().trim().regex(
   /^\+[1-9]\d{1,14}$/,
   "Use + followed by the country code and phone number (up to 15 digits), e.g. +919876543210."
 );
+var VOICE_RUNTIME_AGENT_NAMES = {
+  "eu-central": "my-agent-123123-europe",
+  "ap-south": "my-agent-123123-india",
+  "local": "my-agent-123123-local"
+};
 
 // src/langfuse/langfuse-set-span-providers.ts
 import { telemetry } from "@livekit/agents";
@@ -12104,7 +12105,7 @@ var main_default = defineAgent({
     const { llm: llm3, stt, tts } = await createVoiceStack(agentId, agentConfig);
     const agent = await createRuntimeAgent(agentId, agentConfig);
     const session = createSession({ llm: llm3, stt, tts }, agentConfig);
-    if (agentConfig.channel === "voice") registerAutoEgressStop(ctx, session);
+    if (agentConfig.channel === "voice") registerAutoEgress_StopEgressManualy(ctx, session);
     registerToolExecutionEvents(ctx, session);
     registerSpeechSettingsReminders(ctx, session, agentConfig);
     await session.start({ agent, room: ctx.room, ...getSessionStartOptions(agentConfig) });
@@ -12118,10 +12119,14 @@ var main_default = defineAgent({
     await resolveAmbientSound(ctx, session, agentConfig);
   }
 });
+var region = process.env.LIVEKIT_AGENT_REGION_OPTION;
+if (!region || !Object.hasOwn(VOICE_RUNTIME_AGENT_NAMES, region)) {
+  throw new Error("Set LIVEKIT_AGENT_REGION_OPTION to local, ap-south, or eu-central.");
+}
 cli.runApp(
   new ServerOptions({
     agent: fileURLToPath(import.meta.url),
-    agentName: VOICE_RUNTIME_AGENT_NAME
+    agentName: VOICE_RUNTIME_AGENT_NAMES[region]
   })
 );
 async function createRuntimeAgent(agentId, agentConfig) {
