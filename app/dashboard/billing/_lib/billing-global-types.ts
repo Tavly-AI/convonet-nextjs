@@ -11,7 +11,6 @@ export type BillingGlobalTypes = {
             config: AgentSessionAgent["config"]
             llmConfig: AgentSessionAgent["llmConfig"]
         }
-        durationMs: number
     }
 
     CallCost: NonNullable<CallRecordDatabaseData["call_cost"]>

@@ -36,7 +36,6 @@ export async function POST(request: Request) {
       ...deriveDirectData(body),
       ...deriveTranscript(chatHistory),
       ...deriveHardcodedFields(),
-      ...deriveCallTiming(chatHistory),
       ...deriveRecording(body.report),
       latency: deriveLatency(chatHistory),
       llm_token_usage: deriveLlmTokenUsage(body.report.usage),
@@ -64,7 +63,6 @@ export async function POST(request: Request) {
         config: agent.config as AgentSessionAgent["config"],
         llmConfig: agent.llmConfig as AgentSessionAgent["llmConfig"],
       },
-      durationMs: data.duration_ms ?? 0,
     })
 
     return NextResponse.json({ received: true, derived_call_analysis })
@@ -186,20 +184,6 @@ function deriveLatency(chatHistory: LiveKitSessionReportPayload["report"]["chat_
     llm_websocket_network_rtt: calculateLatencyStats([]),
     knowledge_base: calculateLatencyStats([]),
     s2s: calculateLatencyStats([]),
-  }
-}
-
-function deriveCallTiming(chatHistory: LiveKitSessionReportPayload["report"]["chat_history"]["items"],): Pick<CallRecordDatabaseData, "start_timestamp" | "end_timestamp" | "duration_ms"> {
-  const timestamps = chatHistory.map((item) => Math.round(item.created_at * 1000))
-  if (!timestamps.length) { return { start_timestamp: null, end_timestamp: null, duration_ms: null } }
-
-  const start = Math.min(...timestamps)
-  const end = Math.max(...timestamps)
-
-  return {
-    start_timestamp: BigInt(start),
-    end_timestamp: BigInt(end),
-    duration_ms: end - start,
   }
 }
 

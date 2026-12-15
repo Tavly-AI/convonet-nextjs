@@ -9,7 +9,8 @@ import { prisma } from "@/lib/prisma"
 
 export async function billingInitializePostServiceBillingPipeline(input: BillingGlobalTypes["PostServiceInput"]) {
 
-    const { body, agent, durationMs: sessionDurationMs } = input
+    const { body, agent } = input
+    const sessionDurationMs = await getCallDurationMs_fromDB_after_participantLeft_webhook(body.report.room, agent.workspaceId)
     const sessionDurationMinutes = sessionDurationMs / 60000
 
     const { billing_ttsCost, billing_ttsUnitPrice } = calculateTTSCost(agent.channel === AGENT_CHANNELS.VOICE ? sessionDurationMinutes : 0, body)
@@ -157,4 +158,13 @@ async function calculateTelephonyRateCost(minutes: number, body: BillingGlobalTy
         ?? BILLING_GLOBAL_CONFIG_VALUES.telephony.twilio.defaultPricePerMinute
 
     return { cost: minutes * unit_price, unit_price }
+}
+
+async function getCallDurationMs_fromDB_after_participantLeft_webhook(callId: string, workspaceId: string) {
+    const callRecord = await prisma.callRecord.findUniqueOrThrow({
+        where: { call_id: callId, workspaceId },
+        select: { duration_ms: true },
+    })
+
+    return callRecord.duration_ms ?? 0
 }

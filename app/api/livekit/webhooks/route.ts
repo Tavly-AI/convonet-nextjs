@@ -18,7 +18,15 @@ export async function POST(request: Request) {
     try {
         const event = await new WebhookReceiver(apiKey, apiSecret).receive(await request.text(), request.headers.get("authorization") ?? undefined)
 
+        // ======================================================================
+        // ==================== UPDATE DB EGRESS START AT =======================
+        // ======================================================================
+
         if (await handle_CallRecord_update_db_egress_startedAt_action(event)) { return NextResponse.json({ received: true }) }
+
+        // ======================================================================
+        // ================== UPDATE DB STATUS AND REASONS ======================
+        // ======================================================================
 
         const callStatus = deriveCallStatus(event)
         const disconnectReason = deriveDisconnectReason(event)
@@ -56,11 +64,32 @@ export async function POST(request: Request) {
             }
         }
 
+
+        // ======================================================================
+        // ==================== UPDATE DB CALL DURATIONS ========================
+        // ======================================================================
+
+        await livekit_webhook_get_participant_left_to_calculate_duration(event)
         return NextResponse.json({ received: true })
     } catch (error) {
         console.warn("LiveKit webhook failed", error instanceof Error ? error.message : error)
         return NextResponse.json({ error: "Invalid LiveKit webhook" }, { status: 401 })
     }
+}
+
+async function livekit_webhook_get_participant_left_to_calculate_duration(event: WebhookEvent) {
+    const { participant, room } = event
+    if (event.event !== "participant_left" || !room?.name || !participant) return
+    if (participant.kind !== ParticipantInfo_Kind.SIP && !participant.identity.startsWith("user-")) return
+
+    const joinedAtMs = participant.joinedAtMs || participant.joinedAt * BigInt(1000)
+    const durationMs = event.createdAt * BigInt(1000) - joinedAtMs
+    if (joinedAtMs <= BigInt(0) || durationMs < BigInt(0) || durationMs > BigInt(2_147_483_647)) return
+
+    await prisma.callRecord.updateMany({
+        where: { call_id: room.name },
+        data: { duration_ms: Number(durationMs) },
+    })
 }
 
 function deriveCallStatus(event: WebhookEvent): NonNullable<CallRecordDatabaseData["call_status"]> | null {
