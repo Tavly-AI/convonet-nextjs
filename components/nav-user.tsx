@@ -3,6 +3,7 @@
 import {
   Avatar,
   AvatarFallback,
+  AvatarImage,
 } from "@/components/ui/avatar"
 import {
   DropdownMenu,
@@ -29,7 +30,7 @@ import { useEffect, useState, useTransition } from "react"
 export function NavUser() {
   const { isMobile } = useSidebar()
   const [isLoggingOut, startLogoutTransition] = useTransition()
-  const { name, email, initials } = jwt_get_current_user_details_on_client()
+  const { name, email, initials, google_hosted_picture_url } = jwt_get_current_user_details_on_client()
 
   function handleLogout() {
     startLogoutTransition(async () => {
@@ -46,7 +47,8 @@ export function NavUser() {
               <SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />
             }
           >
-            <Avatar className="size-8 rounded-full grayscale">
+            <Avatar className="size-8 rounded-full">
+              {google_hosted_picture_url && (<AvatarImage src={google_hosted_picture_url} alt="" referrerPolicy="no-referrer" />)}
               <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
             </Avatar>
             <div className="grid flex-1 text-left text-sm leading-tight">
@@ -67,6 +69,7 @@ export function NavUser() {
               <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                   <Avatar className="size-8 rounded-full">
+                    {google_hosted_picture_url && (<AvatarImage src={google_hosted_picture_url} alt="" referrerPolicy="no-referrer" />)}
                     <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
@@ -128,6 +131,7 @@ function jwt_get_current_user_details_on_client() {
     userId: user?.userId,
     name: user?.name || "Account",
     email: user?.email,
+    google_hosted_picture_url: user?.google_hosted_picture_url,
     initials: user?.name?.slice(0, 2).toUpperCase() || "?",
   }
 }

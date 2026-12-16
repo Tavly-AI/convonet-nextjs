@@ -41,6 +41,7 @@ import {
   RadioIcon,
 } from "lucide-react"
 import { COMPANY_LOGO, COMPANY_NAME } from "@/lib/constants"
+import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 const data1 = {
@@ -234,7 +235,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem>
             <SidebarMenuButton
               className="data-[slot=sidebar-menu-button]:p-1.5!"
-              render={<a href="#" />}
+              render={<Link href="/dashboard/agents" aria-label={`${COMPANY_NAME} home`} />}
             >
               <span
                 className="[&_svg]:size-5"

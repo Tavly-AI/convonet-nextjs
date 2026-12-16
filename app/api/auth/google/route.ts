@@ -13,6 +13,7 @@ export type JwtLoginPayload = {
     userId: number
     name: string
     email: string
+    google_hosted_picture_url?: string
 }
 
 export async function POST(request: Request) {
@@ -69,6 +70,7 @@ export async function POST(request: Request) {
             userId: user.id,
             name: googleUser.email.split("@")[0],
             email: googleUser.email,
+            google_hosted_picture_url: googleUser.google_hosted_picture_url,
         } satisfies JwtLoginPayload, jwtSecret, {
             expiresIn: "30d",
         })
@@ -116,5 +118,6 @@ async function verifyGoogleCredential(
     return {
         sub: payload.sub,
         email: payload.email,
+        google_hosted_picture_url: payload.picture,
     }
 }
