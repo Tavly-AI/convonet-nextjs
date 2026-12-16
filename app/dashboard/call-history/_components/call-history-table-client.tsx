@@ -30,7 +30,7 @@ export function CallHistoryTableClient({ callRecords }: { callRecords: CallRecor
                         <TableBody>
                             {callRecords.map((record) => {
                                 const duration = formatDuration(record.duration_ms)
-                                const startedAt = formatDateTime(record.start_timestamp)
+                                const startedAt = formatDateTime(record.egress_started_at)
                                 const sentiment = getUserSentiment(record.call_analysis)
                                 const outcome = getSessionOutcome(record.call_analysis)
 

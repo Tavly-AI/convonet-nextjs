@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache"
 import { getCurrentWorkspaceId } from "@/app/agents/_lib/helper-actions"
 import { setupLiveKitNumber, updateLiveKitNumber } from "@/app/dashboard/phone-numbers/_lib/livekit-setup-number"
 import { prisma } from "@/lib/prisma"
-import type { setupBtobModal_destinationCountry } from "../_components/side-display/setup-byob-modal"
 
 export type SetupByobInput = {
     existingPhoneNumber?: string
@@ -14,7 +13,6 @@ export type SetupByobInput = {
     authUsername?: string | null
     authPassword?: string | null
     transport: "tcp" | "udp" | "tls"
-    destinationCountry: setupBtobModal_destinationCountry | null
 }
 
 export async function saveByobDetails(input: SetupByobInput) {
@@ -25,7 +23,6 @@ export async function saveByobDetails(input: SetupByobInput) {
     const authUsername = normalizeString(input.authUsername)
     const authPassword = normalizeString(input.authPassword)
     const transport = normalizeTransport(input.transport)
-    const { destinationCountry } = input
 
     if (existingPhoneNumber) {
         await updateExistingByobPhoneNumber({
@@ -35,7 +32,6 @@ export async function saveByobDetails(input: SetupByobInput) {
             authUsername,
             authPassword,
             transport,
-            destinationCountry,
         })
     } else {
         await createByobPhoneNumber({
@@ -45,7 +41,6 @@ export async function saveByobDetails(input: SetupByobInput) {
             authUsername,
             authPassword,
             transport,
-            destinationCountry,
         })
     }
 
@@ -59,7 +54,6 @@ async function updateExistingByobPhoneNumber({
     authUsername,
     authPassword,
     transport,
-    destinationCountry,
 }: {
     workspaceId: string
     existingPhoneNumber: string
@@ -67,7 +61,6 @@ async function updateExistingByobPhoneNumber({
     authUsername: string | null
     authPassword: string | null
     transport: "tcp" | "udp" | "tls"
-    destinationCountry: setupBtobModal_destinationCountry | null
 }) {
     const phoneNumber = await prisma.phoneNumber.findFirst({
         where: {
@@ -126,7 +119,6 @@ async function updateExistingByobPhoneNumber({
         authUsername: sipTrunkConnection.authUsername ?? "",
         authPassword: sipTrunkConnection.authPassword ?? "",
         transport: sipTrunkConnection.transport,
-        destinationCountry,
         livekitOutboundTrunkId: sipTrunkConnection.livekitOutboundTrunkId,
         livekitInboundTrunkId: sipTrunkConnection.livekitInboundTrunkId,
         livekitDispatchRuleId: sipTrunkConnection.livekitDispatchRuleId,
@@ -140,7 +132,6 @@ async function createByobPhoneNumber({
     authUsername,
     authPassword,
     transport,
-    destinationCountry,
 }: {
     workspaceId: string
     phoneNumber: string
@@ -148,7 +139,6 @@ async function createByobPhoneNumber({
     authUsername: string | null
     authPassword: string | null
     transport: "tcp" | "udp" | "tls"
-    destinationCountry: setupBtobModal_destinationCountry | null
 }) {
     const existingPhoneNumber = await prisma.phoneNumber.findFirst({
         where: {
@@ -206,7 +196,6 @@ async function createByobPhoneNumber({
         authUsername: sipTrunkConnection.authUsername ?? "",
         authPassword: sipTrunkConnection.authPassword ?? "",
         transport: sipTrunkConnection.transport,
-        destinationCountry,
     })
 }
 

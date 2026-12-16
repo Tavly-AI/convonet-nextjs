@@ -156,6 +156,10 @@ function readAgentId(value: unknown) {
 }
 
 
+// ====================================================================================
+// ==================== HANDLE DISCONNET REASONS  =====================================
+// ====================================================================================
+
 // 408/480: no answer or timeout. 486: busy. 603: declined.
 // https://docs.livekit.io/telephony/making-calls/outbound-calls/#handling-call-outcomes
 

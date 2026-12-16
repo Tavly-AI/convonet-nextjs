@@ -30,25 +30,6 @@ const transportOptions = [
   { value: "tls", label: "TLS" },
 ]
 
-const destinationCountryOptions = [
-  { value: "default", label: "Default routing" },
-  { value: "au", label: "Australia" },
-  { value: "br", label: "Brazil" },
-  { value: "ca", label: "Canada" },
-  { value: "fr", label: "France" },
-  { value: "de", label: "Germany" },
-  { value: "in", label: "India" },
-  { value: "il", label: "Israel" },
-  { value: "jp", label: "Japan" },
-  { value: "sa", label: "Saudi Arabia" },
-  { value: "sg", label: "Singapore" },
-  { value: "za", label: "South Africa" },
-  { value: "ae", label: "United Arab Emirates" },
-  { value: "us", label: "United States" },
-] as const
-
-export type setupBtobModal_destinationCountry = Exclude<(typeof destinationCountryOptions)[number]["value"], "default">
-
 export async function SetupByobModal({ phoneNumber }: SetupByobModalProps) {
   const workspaceId = await getCurrentWorkspaceId()
 
@@ -68,12 +49,7 @@ export async function SetupByobModal({ phoneNumber }: SetupByobModalProps) {
   async function submitByobDetails(formData: FormData) {
     "use server"
 
-    const destinationCountry = readString(formData.get("destinationCountry"))
-    const selectedCountry = destinationCountryOptions.find(({ value }) => value === destinationCountry)
-    if (!selectedCountry) { throw new Error("Select a valid destination country.") }
-
     await saveByobDetails({
-      destinationCountry: selectedCountry.value === "default" ? null : selectedCountry.value,
       existingPhoneNumber: existingPhoneNumber?.phoneNumber,
       phoneNumber: readString(formData.get("phoneNumber")),
       terminationUri: readString(formData.get("terminationUri")),
@@ -153,20 +129,6 @@ export async function SetupByobModal({ phoneNumber }: SetupByobModalProps) {
                   options={transportOptions}
                   icon="network"
                   label="Transports"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="byob-destination-country">Destination country</Label>
-              <div className="max-w-56">
-                <WebsiteCustomDropdownServer
-                  id="byob-destination-country"
-                  name="destinationCountry"
-                  defaultValue={existingPhoneNumber?.sipTrunkConnection?.destinationCountry ?? "default"}
-                  options={[...destinationCountryOptions]}
-                  icon="globe"
-                  label="Destination countries"
                 />
               </div>
             </div>

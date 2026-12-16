@@ -14,7 +14,6 @@ import { SipClient } from "livekit-server-sdk"
 
 import { prisma } from "@/lib/prisma"
 import { LIVEKIT_URL_OPTIONS, VOICE_RUNTIME_AGENT_NAME } from "@/lib/constants"
-import type { setupBtobModal_destinationCountry } from "../_components/side-display/setup-byob-modal"
 import { start_livekit_agent_auto_egress_inbound_calls } from "./outbound-call-actions"
 
 export type LiveKitSetupNumberInput = {
@@ -24,7 +23,6 @@ export type LiveKitSetupNumberInput = {
     authUsername: string
     authPassword: string
     transport?: string | null
-    destinationCountry?: setupBtobModal_destinationCountry | null
 }
 
 export type LiveKitSetupNumberResponse = {
@@ -42,7 +40,6 @@ export type LiveKitUpdateNumberInput = {
     authUsername: string
     authPassword: string
     transport?: string | null
-    destinationCountry?: setupBtobModal_destinationCountry | null
     livekitOutboundTrunkId: string
     livekitInboundTrunkId: string
     livekitDispatchRuleId: string
@@ -118,7 +115,6 @@ export async function setupLiveKitNumber({
     authUsername,
     authPassword,
     transport,
-    destinationCountry,
 }: LiveKitSetupNumberInput): Promise<LiveKitSetupNumberResponse> {
     const sipClient = getSipClient()
     const phoneNumbers = await getSipTrunkPhoneNumbers(sipTrunkConnectionId, phoneNumber)
@@ -130,7 +126,6 @@ export async function setupLiveKitNumber({
         {
             authUsername,
             authPassword,
-            destinationCountry: destinationCountry ?? undefined,
             transport: toSipTransport(transport),
             mediaEncryption: toSipMediaEncryption(transport),
         }
@@ -159,7 +154,6 @@ export async function setupLiveKitNumber({
     await prisma.sipTrunkConnection.update({
         where: { id: sipTrunkConnectionId },
         data: {
-            ...(destinationCountry !== undefined && { destinationCountry }),
             livekitOutboundTrunkId: outboundTrunk.sipTrunkId,
             livekitInboundTrunkId: inboundTrunk.sipTrunkId,
             livekitDispatchRuleId: dispatchRule.sipDispatchRuleId,
@@ -182,7 +176,6 @@ export async function updateLiveKitNumber({
     authUsername,
     authPassword,
     transport,
-    destinationCountry,
     livekitOutboundTrunkId,
     livekitInboundTrunkId,
     livekitDispatchRuleId,
@@ -200,7 +193,6 @@ export async function updateLiveKitNumber({
                 numbers: phoneNumbers,
                 authUsername,
                 authPassword,
-                destinationCountry: destinationCountry ?? "",
                 transport: toSipTransport(transport),
                 mediaEncryption: toSipMediaEncryption(transport),
             })
@@ -220,7 +212,6 @@ export async function updateLiveKitNumber({
     await prisma.sipTrunkConnection.update({
         where: { id: sipTrunkConnectionId },
         data: {
-            ...(destinationCountry !== undefined && { destinationCountry }),
             livekitOutboundTrunkId: outboundTrunk.sipTrunkId,
             livekitInboundTrunkId: inboundTrunk.sipTrunkId,
             livekitDispatchRuleId: dispatchRule.sipDispatchRuleId,
