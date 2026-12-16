@@ -52,7 +52,6 @@ export async function POST(request: Request) {
             canPublish: true,
             canPublishSources: [TrackSource.MICROPHONE],
             canPublishData: false,
-            hidden: true,
         })
 
         return NextResponse.json({
