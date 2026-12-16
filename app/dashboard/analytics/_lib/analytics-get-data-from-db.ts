@@ -33,6 +33,7 @@ export async function analytics_GetAllSortsOfData_FromDb(startTime: Date, endTim
         call_success: (records: AnalyticsRecords) => getCallSuccess(records, dualDashboardType),
         combined_cost: getCombinedCost,
         average_call_duration: getAverageCallDuration,
+        total_call_minutes: (records: AnalyticsRecords) => getTotalCallMinutes(records, startTime),
         user_sentiment: getUserSentiment,
         average_call_p99_latency: getAverageCallP99Latency,
         disconnection_reason: getDisconnectionReason,
@@ -124,6 +125,27 @@ async function getCallSuccess(records: AnalyticsRecords, dualDashboardType: Anal
     }
 }
 
+
+async function getTotalCallMinutes(records: AnalyticsRecords, startTime: Date): Promise<AnalyticsData> {
+    const days = new Map<string, number>()
+    for (const record of records) {
+        const time = (record.start_timestamp === null ? record.createdAt : new Date(Number(record.start_timestamp))).toISOString().slice(0, 10)
+        days.set(time, (days.get(time) ?? 0) + (record.duration_ms ?? 0))
+    }
+
+    if (days.size === 0) days.set(startTime.toISOString().slice(0, 10), 0)
+
+    const metric = "Call minutes"
+    return {
+        title: "Total Call Minutes Processed",
+        type: "number",
+        format: "number",
+        data: [...days].map(([time, durationMs]) => ({
+            time, metric, value: durationMs / 60_000,
+            label: new Date(time).toLocaleDateString("en-US", { month: "short", day: "2-digit", timeZone: "UTC" }),
+        })),
+    }
+}
 
 async function getAverageCallDuration(records: AnalyticsRecords): Promise<AnalyticsData> {
 

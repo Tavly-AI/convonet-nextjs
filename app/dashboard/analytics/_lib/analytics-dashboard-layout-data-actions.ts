@@ -7,6 +7,7 @@ import type { AnalyticsGlobalTypes } from "./analytics-globla-types"
 const DEFAULT_ANALYTICS_DASHBOARD: AnalyticsGlobalTypes["DashboardLayout"] = {
     name: "Call Dashboard",
     charts: [
+        { id: randomUUID(), metric: "total_call_minutes", type: "number" },
         { id: randomUUID(), metric: "combined_cost", type: "number" },
         { id: randomUUID(), metric: "call_count", type: "column" },
         { id: randomUUID(), metric: "call_success", type: "donut" },

@@ -7,7 +7,7 @@ export type AnalyticsGlobalTypes = {
         name: string
         charts: {
             id: string
-            metric: | "combined_cost" | "call_count" | "call_success" | "average_call_duration" | "user_sentiment" | "average_call_p99_latency" | "disconnection_reason" | "call_picked_up_rate" | "call_status" | "call_direction"
+            metric: | "combined_cost" | "call_count" | "call_success" | "average_call_duration" | "total_call_minutes" | "user_sentiment" | "average_call_p99_latency" | "disconnection_reason" | "call_picked_up_rate" | "call_status" | "call_direction"
             type: AnalyticsGlobalTypes["GraphType"]
         }[]
     }

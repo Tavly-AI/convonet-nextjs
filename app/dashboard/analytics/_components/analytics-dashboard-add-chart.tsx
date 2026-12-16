@@ -24,6 +24,7 @@ const METRICS = [
     { value: "call_count", label: "Call Counts" },
     { value: "call_success", label: "Call Success" },
     { value: "average_call_duration", label: "Average Call Duration" },
+    { value: "total_call_minutes", label: "Total Call Minutes Processed" },
     { value: "user_sentiment", label: "User Sentiment" },
     { value: "average_call_p99_latency", label: "Average Call P99 Latency" },
     { value: "disconnection_reason", label: "Disconnection Reason" },

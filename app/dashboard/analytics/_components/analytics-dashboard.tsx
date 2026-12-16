@@ -86,7 +86,7 @@ export function AnalyticsDashboard({ allSortsOfAnalyticsData }: { allSortsOfAnal
 const VALUE_FORMATTERS: Record<NonNullable<AnalyticsGlobalTypes["Data"]["format"]>, (value: number) => string> = {
     number: value => value.toLocaleString("en-US"),
     percentage: value => `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}%`,
-    currency: value => `₹${value.toLocaleString("en-IN")}`,
+    currency: value => value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 4 }),
     seconds: value => `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}s`,
 }
 
