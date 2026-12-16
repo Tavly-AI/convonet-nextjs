@@ -12,6 +12,7 @@ import { Session_agent_JobMetadata_DynamicVariables, type Session_agent_JobMetad
 import { parsePhoneNumberFromString } from "libphonenumber-js"
 import { AGENT_CHANNELS, INTERNATION_PHONE_NUMBER_SCHEMA, LIVEKIT_URL_OPTIONS, VOICE_RUNTIME_AGENT_NAME } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
+import { check_allowed_outbound_countries_in_outbound_call_agent } from "./outbound-call-actions-helper"
 
 const startOutboundTestCallSchema = z.object({
   phoneNumberId: z.string().trim().min(1),
@@ -33,6 +34,7 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
       config: {
         select: {
           outboundAgents: true,
+          allowedOutboundCountryList: true,
         },
       },
       sipTrunkConnection: {
@@ -46,6 +48,18 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
   if (!phoneNumber) {
     throw new Error("Phone number not found.")
   }
+
+
+  // ====================================================================================
+  // ======================== HANDLE ALLOWED COUNTRIES ==================================
+  // ====================================================================================
+
+  const check_allowed_outbound_countries = check_allowed_outbound_countries_in_outbound_call_agent(phoneNumber.config?.allowedOutboundCountryList, parsed.destinationNumber, input.batchCallId)
+  if ("error" in check_allowed_outbound_countries) return { error: check_allowed_outbound_countries.error }
+
+  // ====================================================================================
+  // ========================== SETUP LIVEKIT CLIENT ====================================
+  // ====================================================================================
 
   const agentId = readAgentId(phoneNumber.config?.outboundAgents)
   if (!agentId) { throw new Error("Select an outbound call agent before placing a test call.") }
@@ -71,6 +85,11 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
 
   const roomName = `outbound-${randomUUID()}`
 
+
+  // ====================================================================================
+  // ========================== HANDLE BILLING CHECK ====================================
+  // ====================================================================================
+
   await handle_outbound_call_and_webrtc_billing_errors_and_update_disconnect_reason_in_CallRecord({
     workspaceId,
     batchCallId: input.batchCallId ?? null,
@@ -89,7 +108,16 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
     session_dynamic_variables: input.batchCallId ? input.session_agent_job_metadata_dynamicVariables_from_batch_call : await Session_agent_JobMetadata_DynamicVariables(),
   }
 
+
+  // ====================================================================================
+  // ============================ HANDLE AUTO EGRESS ====================================
+  // ====================================================================================
+
   await start_livekit_agent_auto_egress(livekit, roomName)
+
+  // ====================================================================================
+  // ========================= HANDLE AGENT DISPATCH=====================================
+  // ====================================================================================
 
   const dispatch = await livekit.agentDispatch.createDispatch(
     roomName,
@@ -301,11 +329,6 @@ export async function start_livekit_agent_auto_egress_inbound_calls(): Promise<R
 }
 
 // ====================================================================================
-// ======================== HANDLE AUTO EGRESS END ====================================
-// ====================================================================================
-
-
-// ====================================================================================
 // ====================== RESOLVE DYNAMIC LIVEKIT URL =================================
 // ====================================================================================
 
@@ -320,3 +343,4 @@ const LIVEKIT_URL_BY_COUNTRY = new Map([
 export async function liveKit_dynamic_url_resolve_global(country?: string | null) {
   return LIVEKIT_URL_BY_COUNTRY.get(country ?? "") ?? LIVEKIT_URL_OPTIONS.DEFAULT
 }
+
