@@ -71,7 +71,7 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
 
   const roomName = `outbound-${randomUUID()}`
 
-  await handle_outbound_call_billing_errors_and_update_disconnect_reason_in_CallRecord({
+  await handle_outbound_call_and_webrtc_billing_errors_and_update_disconnect_reason_in_CallRecord({
     workspaceId,
     batchCallId: input.batchCallId ?? null,
     call_id: roomName,
@@ -215,7 +215,7 @@ async function handle_outbound_call_errors_and_update_disconnect_reason_in_CallR
   throw new Error(`Call failed: ${code} ${error.sipStatus}`)
 }
 
-async function handle_outbound_call_billing_errors_and_update_disconnect_reason_in_CallRecord(callRecord: Prisma.CallRecordUncheckedCreateInput,): Promise<void> {
+export async function handle_outbound_call_and_webrtc_billing_errors_and_update_disconnect_reason_in_CallRecord(callRecord: Prisma.CallRecordUncheckedCreateInput,): Promise<void> {
   const billing = await prisma.billing.findUnique({
     where: { workspaceId: callRecord.workspaceId },
     select: { balance: true },

@@ -22,7 +22,8 @@ import {
 import { logout } from "@/lib/auth-logout"
 import { Jwt_get_params_and_credentials } from "@/lib/auth-client"
 import type { JwtLoginPayload } from "@/app/api/auth/google/route"
-import { EllipsisVerticalIcon, CircleUserRoundIcon, CreditCardIcon, BellIcon, LogOutIcon } from "lucide-react"
+import { EllipsisVerticalIcon, Settings2Icon, CreditCardIcon, LogOutIcon } from "lucide-react"
+import Link from "next/link"
 import { useEffect, useState, useTransition } from "react"
 
 export function NavUser() {
@@ -45,8 +46,8 @@ export function NavUser() {
               <SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />
             }
           >
-            <Avatar className="size-8 rounded-lg grayscale">
-              <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
+            <Avatar className="size-8 rounded-full grayscale">
+              <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
             </Avatar>
             <div className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-medium">{name}</span>
@@ -65,8 +66,8 @@ export function NavUser() {
             <DropdownMenuGroup>
               <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                  <Avatar className="size-8">
-                    <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
+                  <Avatar className="size-8 rounded-full">
+                    <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">{name}</span>
@@ -79,20 +80,13 @@ export function NavUser() {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <CircleUserRoundIcon
-                />
-                Account
+              <DropdownMenuItem render={<Link href="/dashboard/settings/workspace" />}>
+                <Settings2Icon />
+                Workspace settings
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <CreditCardIcon
-                />
+              <DropdownMenuItem render={<Link href="/dashboard/billing" />}>
+                <CreditCardIcon />
                 Billing
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <BellIcon
-                />
-                Notifications
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

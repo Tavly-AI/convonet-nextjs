@@ -1,5 +1,5 @@
 import { AccessToken, LiveKitAPI } from "livekit-server-sdk"
-import { liveKit_dynamic_url_resolve_global, start_livekit_agent_auto_egress } from "@/app/dashboard/phone-numbers/_lib/outbound-call-actions"
+import { handle_outbound_call_and_webrtc_billing_errors_and_update_disconnect_reason_in_CallRecord, liveKit_dynamic_url_resolve_global, start_livekit_agent_auto_egress } from "@/app/dashboard/phone-numbers/_lib/outbound-call-actions"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 
@@ -93,13 +93,19 @@ async function appendDataBaseCallRecord(userId: number, roomName: string, agentI
     })
     if (!agent) { throw new Error("Agent not found in the current workspace") }
 
-    return prisma.callRecord.create({
-        data: {
-            workspaceId: user.workspaceId,
-            call_id: roomName,
-            agent_id: agentId,
-            channel: agent.channel === "chat" ? "chat" : "voice",
-            call_status: "registered" as CallRecordDatabaseData["call_status"],
-        },
-    })
+    const data = {
+        workspaceId: user.workspaceId,
+        call_id: roomName,
+        agent_id: agentId,
+        channel: agent.channel === "chat" ? "chat" : "voice",
+        call_status: "registered" as CallRecordDatabaseData["call_status"],
+    }
+
+
+    // ====================================================================================
+    // ==================== HANDLE DISCONNET REASONS  =====================================
+    // ====================================================================================
+
+    await handle_outbound_call_and_webrtc_billing_errors_and_update_disconnect_reason_in_CallRecord(data)
+    return prisma.callRecord.create({ data })
 }
