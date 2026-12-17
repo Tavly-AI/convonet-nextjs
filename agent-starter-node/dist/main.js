@@ -1,5 +1,5 @@
 // src/main.ts
-import { ServerOptions, cli, defineAgent, inference, voice as voice11 } from "@livekit/agents";
+import { ServerOptions, cli, defineAgent, inference as inference3, voice as voice11 } from "@livekit/agents";
 import dotenv from "dotenv";
 import { existsSync } from "fs";
 import { fileURLToPath } from "url";
@@ -1305,11 +1305,9 @@ function createRetrieveKnowledgeBaseFunctionTools(agentConfig) {
 }
 
 // src/ingestion/configure-voice-stack.ts
+import { inference } from "@livekit/agents";
 import * as openai from "@livekit/agents-plugin-openai";
 import * as anthropic from "@livekit/agents-plugin-anthropic";
-import * as google from "@livekit/agents-plugin-google";
-import * as deepgram from "@livekit/agents-plugin-deepgram";
-import * as cartesia from "@livekit/agents-plugin-cartesia";
 import * as elevenlabs from "@livekit/agents-plugin-elevenlabs";
 import * as sarvam from "@livekit/agents-plugin-sarvam";
 
@@ -11058,9 +11056,6 @@ var LLM_MODELS = [
   ["claude-4.6-sonnet", "Claude 4.6 Sonnet", CLAUDE_SVG, "$0.0250/min"],
   ["claude-4.5-sonnet", "Claude 4.5 Sonnet", CLAUDE_SVG, "$0.0250/min"],
   ["claude-4.5-haiku", "Claude 4.5 Haiku", CLAUDE_SVG, "$0.0080/min"],
-  ["gemini-3.6-flash", "Gemini 3.6 Flash", GEMINI_SVG, "$0.0065/min"],
-  ["gemini-3.5-flash", "Gemini 3.5 Flash", GEMINI_SVG, "$0.0061/min"],
-  ["gemini-3.0-flash", "Gemini 3.0 Flash", GEMINI_SVG, "$0.0040/min"],
   ["gpt-5.6-luna", "GPT 5.6 Luna", CHATGPT_SVG, "$0.0008/min"],
   ["gpt-5.4-mini", "GPT 5.4 Mini", CHATGPT_SVG, "$0.0030/min"],
   ["gpt-5.4-nano", "GPT 5.4 Nano", CHATGPT_SVG, "$0.0007/min"],
@@ -11068,6 +11063,9 @@ var LLM_MODELS = [
   ["gpt-5-nano", "GPT 5 Nano", CHATGPT_SVG, "$0.0002/min"],
   ["gpt-4.1-mini", "GPT 4.1 Mini", CHATGPT_SVG, "$0.0015/min"],
   ["gpt-4.1-nano", "GPT 4.1 Nano", CHATGPT_SVG, "$0.0005/min"],
+  // ["gemini-3.6-flash", "Gemini 3.6 Flash", GEMINI_SVG, "$0.0065/min"], // not-available-as-livekit-inference
+  // ["gemini-3.0-flash", "Gemini 3.0 Flash", GEMINI_SVG, "$0.0040/min"], // not-available-as-livekit-inference
+  ["gemini-3.5-flash", "Gemini 3.5 Flash", GEMINI_SVG, "$0.0061/min"],
   ["gemini-3.1-flash-lite", "Gemini 3.1 Flash Lite", GEMINI_SVG, "$0.0010/min"],
   ["gemini-3.5-flash-lite", "Gemini 3.5 Flash Lite", GEMINI_SVG, "$0.0013/min"]
 ];
@@ -11160,9 +11158,7 @@ var BILLING_GLOBAL_CONFIG_VALUES = {
     "claude-4.6-sonnet": 0.03,
     "claude-4.5-sonnet": 0.03,
     "claude-4.5-haiku": 7e-3,
-    "gemini-3.6-flash": 75e-4,
     "gemini-3.5-flash": 0.015,
-    "gemini-3.0-flash": 5e-3,
     "gpt-5.6-luna": 2e-3,
     "gpt-5.4-mini": 75e-4,
     "gpt-5.4-nano": 2e-3,
@@ -11201,23 +11197,36 @@ async function createVoiceStack(agentId, agentConfig) {
   const boundedTemprature = Number.isFinite(temperature) ? Math.max(0.2, Math.min(0.8, temperature)) : 0.2;
   let llm3;
   if (model.startsWith("gpt-")) {
-    llm3 = new openai.responses.LLM({ model, temperature: boundedTemprature, maxOutputTokens: 512 });
+    llm3 = new inference.LLM({
+      model: `openai/${model}`,
+      modelOptions: {
+        max_completion_tokens: 512,
+        ...model.startsWith("gpt-4.1") ? { temperature: boundedTemprature } : {}
+        // not all gpt-models supports temperature
+      }
+    });
   } else if (model.startsWith("claude-")) {
     llm3 = new anthropic.LLM({ model, temperature: boundedTemprature });
   } else if (model.startsWith("gemini-")) {
-    llm3 = new google.LLM({ model, temperature: boundedTemprature });
+    llm3 = new inference.LLM({ model: `google/${model}` });
   } else {
     llm3 = openai.LLM.withGroq({ model: "openai/gpt-oss-120b", temperature: boundedTemprature });
   }
   llm3.prewarm();
   const languages = getProviderLanguages(agentConfig.config.language);
-  const stt = new deepgram.STT({
-    model: "nova-3",
+  const sttModel = "nova-3";
+  const stt = new inference.STT({
+    model: `deepgram/${sttModel}`,
     language: languages.deepgram,
-    ...agentConfig.channel === "voice" ? {
-      ...realtime_transcription_resolveTranscriptionMode(agentConfig.config),
-      ...realtime_transcription_resolveBoostedKeywords(agentConfig.config)
-    } : {}
+    modelOptions: {
+      punctuate: true,
+      smart_format: true,
+      filler_words: false,
+      ...agentConfig.channel === "voice" ? {
+        ...realtime_transcription_resolveTranscriptionMode(agentConfig.config),
+        ...realtime_transcription_resolveBoostedKeywords(agentConfig.config)
+      } : {}
+    }
   });
   const voiceId = agentConfig.config.voiceId?.trim() || "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4";
   let voice_updated = VOICES_UPDATED.find((voice12) => voice12.voice_id === voiceId);
@@ -11226,12 +11235,15 @@ async function createVoiceStack(agentId, agentConfig) {
   }
   let tts;
   if (voice_updated?.provider === "cartesia") {
-    tts = new cartesia.TTS({
-      model: formatModelId(agentConfig.config.voice_model?.startsWith("sonic-") ? agentConfig.config.voice_model : voice_updated.model),
+    const model2 = formatModelId(agentConfig.config.voice_model?.startsWith("sonic-") ? agentConfig.config.voice_model : voice_updated.model);
+    tts = new inference.TTS({
+      model: `cartesia/${model2}`,
       voice: voice_updated.voice_id,
       language: languages.cartesia,
-      speed: agentConfig.config.voice_speed ?? 1,
-      volume: agentConfig.config.volume ?? 1
+      modelOptions: {
+        speed: agentConfig.config.voice_speed ?? 1,
+        volume: agentConfig.config.volume ?? 1
+      }
     });
   } else if (voice_updated?.provider === "elevenlabs") {
     tts = new elevenlabs.TTS({
@@ -11748,14 +11760,13 @@ function registerToolExecutionEvents(ctx, session) {
 }
 
 // src/agent-config/speech-settings/speech-settings-pronounciation.ts
-import "@livekit/agents";
-import * as cartesia2 from "@livekit/agents-plugin-cartesia";
+import { inference as inference2 } from "@livekit/agents";
 import * as elevenlabs2 from "@livekit/agents-plugin-elevenlabs";
 import { TransformStream } from "stream/web";
 function resolveSpeechSettingsPronunciation(tts, dictionary) {
   const transforms = ["filter_markdown", "filter_emoji"];
   if (!dictionary?.length) return transforms;
-  const isCartesia = tts instanceof cartesia2.TTS;
+  const isCartesia = tts instanceof inference2.TTS && tts.model.startsWith("cartesia/");
   const isElevenLabs = tts instanceof elevenlabs2.TTS;
   if (!isCartesia && !isElevenLabs) {
     console.warn("[Pronunciation] Dictionary unsupported by the selected TTS model.");
@@ -12150,7 +12161,7 @@ function createSession({ llm: llm3, stt, tts }, { channel, config }) {
       ttsTextTransforms: resolveSpeechSettingsPronunciation(tts, config.pronunciation_dictionary),
       userAwayTimeout: (config.reminder_trigger_ms ?? 1e4) > 0 && (config.reminder_max_count ?? 1) > 0 ? (config.reminder_trigger_ms ?? 1e4) / 1e3 : null,
       turnHandling: {
-        turnDetection: new inference.TurnDetector(),
+        turnDetection: new inference3.TurnDetector(),
         endpointing: resolveSpeechSettingsResponsiveness(config),
         interruption: resolveSpeechSettingsInterruptionSensitivity(config),
         preemptiveGeneration: { enabled: true, preemptiveTts: false }

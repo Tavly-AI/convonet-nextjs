@@ -205,6 +205,14 @@ function TranscriptMessageOnlySimple({ message, per_message_ttfb_ttft_latency, e
 }
 
 export function displayE2E_fullDetails(latency: CallRecordDatabaseData["latency"]) {
+
+    function median(values?: number[]) {
+        if (!values?.length) return undefined
+        const sorted = [...values].sort((a, b) => a - b)
+        const middle = Math.floor(sorted.length / 2)
+        return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+    }
+
     const sections = [
         ["e2e", "End to end latency"],
         ["asr", "Transcription latency"],
@@ -231,7 +239,7 @@ export function displayE2E_fullDetails(latency: CallRecordDatabaseData["latency"
                             <dl className="space-y-1 text-muted-foreground">
                                 {([
                                     ["P90", latency[key].p90],
-                                    ["Median", latency[key].p50],
+                                    ["Median", median(latency[key].values)],
                                     ["Min", latency[key].min],
                                 ] as const).map(([stat, value]) => (
                                     <div key={stat} className="flex justify-between gap-4">

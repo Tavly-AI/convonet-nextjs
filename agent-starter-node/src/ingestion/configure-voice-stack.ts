@@ -1,10 +1,7 @@
+import { inference } from "@livekit/agents";
 import * as openai from "@livekit/agents-plugin-openai";
 import * as anthropic from "@livekit/agents-plugin-anthropic";
-import * as google from "@livekit/agents-plugin-google";
 
-import * as deepgram from "@livekit/agents-plugin-deepgram";
-
-import * as cartesia from "@livekit/agents-plugin-cartesia";
 import * as elevenlabs from "@livekit/agents-plugin-elevenlabs";
 import * as sarvam from "@livekit/agents-plugin-sarvam";
 
@@ -33,11 +30,17 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
     let llm;
 
     if (model.startsWith("gpt-")) {
-        llm = new openai.responses.LLM({ model, temperature: boundedTemprature, maxOutputTokens: 512 });
+        llm = new inference.LLM({
+            model: `openai/${model}`,
+            modelOptions: {
+                max_completion_tokens: 512,
+                ...(model.startsWith("gpt-4.1") ? { temperature: boundedTemprature } : {}), // not all gpt-models supports temperature
+            },
+        });
     } else if (model.startsWith("claude-")) {
         llm = new anthropic.LLM({ model, temperature: boundedTemprature });
     } else if (model.startsWith("gemini-")) {
-        llm = new google.LLM({ model, temperature: boundedTemprature });
+        llm = new inference.LLM({ model: `google/${model}` });
     } else {
         llm = openai.LLM.withGroq({ model: "openai/gpt-oss-120b", temperature: boundedTemprature });
     }
@@ -50,13 +53,19 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
     // note: add sarvam in future for hindi
     const languages = getProviderLanguages(agentConfig.config.language);
 
-    const stt = new deepgram.STT({
-        model: "nova-3" satisfies keyof typeof BILLING_GLOBAL_CONFIG_VALUES.stt.deepgram,
+    const sttModel = "nova-3" satisfies keyof typeof BILLING_GLOBAL_CONFIG_VALUES.stt.deepgram;
+    const stt = new inference.STT({
+        model: `deepgram/${sttModel}`,
         language: languages.deepgram,
-        ...(agentConfig.channel === 'voice' ? {
-            ...realtime_transcription_resolveTranscriptionMode(agentConfig.config),
-            ...realtime_transcription_resolveBoostedKeywords(agentConfig.config),
-        } : {}),
+        modelOptions: {
+            punctuate: true,
+            smart_format: true,
+            filler_words: false,
+            ...(agentConfig.channel === 'voice' ? {
+                ...realtime_transcription_resolveTranscriptionMode(agentConfig.config),
+                ...realtime_transcription_resolveBoostedKeywords(agentConfig.config),
+            } : {}),
+        },
     });
 
     // ============================================================
@@ -72,12 +81,15 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
     let tts;
 
     if (voice_updated?.provider === "cartesia") {
-        tts = new cartesia.TTS({
-            model: formatModelId(agentConfig.config.voice_model?.startsWith("sonic-") ? agentConfig.config.voice_model : voice_updated.model),
+        const model = formatModelId(agentConfig.config.voice_model?.startsWith("sonic-") ? agentConfig.config.voice_model : voice_updated.model);
+        tts = new inference.TTS({
+            model: `cartesia/${model}`,
             voice: voice_updated.voice_id,
             language: languages.cartesia,
-            speed: agentConfig.config.voice_speed ?? 1,
-            volume: agentConfig.config.volume ?? 1
+            modelOptions: {
+                speed: agentConfig.config.voice_speed ?? 1,
+                volume: agentConfig.config.volume ?? 1,
+            },
         });
     } else if (voice_updated?.provider === "elevenlabs") {
         tts = new elevenlabs.TTS({

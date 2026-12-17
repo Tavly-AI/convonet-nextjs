@@ -1,5 +1,4 @@
-import { voice } from '@livekit/agents';
-import * as cartesia from '@livekit/agents-plugin-cartesia';
+import { inference, voice } from '@livekit/agents';
 import * as elevenlabs from '@livekit/agents-plugin-elevenlabs';
 import { ReadableStream, TransformStream } from 'node:stream/web';
 import type { PronunciationDictionaryEntry } from '../../../../app/agents/_lib/session-storage/agent-session.ts';
@@ -12,7 +11,7 @@ export function resolveSpeechSettingsPronunciation(tts: VoiceStack['tts'], dicti
     const transforms: voice.textTransforms.TextTransform[] = ['filter_markdown', 'filter_emoji'];
     if (!dictionary?.length) return transforms;
 
-    const isCartesia = tts instanceof cartesia.TTS
+    const isCartesia = tts instanceof inference.TTS && tts.model.startsWith('cartesia/');
     const isElevenLabs = tts instanceof elevenlabs.TTS
     if (!isCartesia && !isElevenLabs) { console.warn('[Pronunciation] Dictionary unsupported by the selected TTS model.'); return transforms; }
 

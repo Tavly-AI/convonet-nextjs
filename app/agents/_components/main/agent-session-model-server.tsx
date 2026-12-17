@@ -21,10 +21,6 @@ export const LLM_MODELS = [
     ["claude-4.5-sonnet", "Claude 4.5 Sonnet", CLAUDE_SVG, "$0.0250/min"],
     ["claude-4.5-haiku", "Claude 4.5 Haiku", CLAUDE_SVG, "$0.0080/min"],
 
-    ["gemini-3.6-flash", "Gemini 3.6 Flash", GEMINI_SVG, "$0.0065/min"],
-    ["gemini-3.5-flash", "Gemini 3.5 Flash", GEMINI_SVG, "$0.0061/min"],
-    ["gemini-3.0-flash", "Gemini 3.0 Flash", GEMINI_SVG, "$0.0040/min"],
-
     ["gpt-5.6-luna", "GPT 5.6 Luna", CHATGPT_SVG, "$0.0008/min"],
     ["gpt-5.4-mini", "GPT 5.4 Mini", CHATGPT_SVG, "$0.0030/min"],
     ["gpt-5.4-nano", "GPT 5.4 Nano", CHATGPT_SVG, "$0.0007/min"],
@@ -34,6 +30,9 @@ export const LLM_MODELS = [
     ["gpt-4.1-mini", "GPT 4.1 Mini", CHATGPT_SVG, "$0.0015/min"],
     ["gpt-4.1-nano", "GPT 4.1 Nano", CHATGPT_SVG, "$0.0005/min"],
 
+    // ["gemini-3.6-flash", "Gemini 3.6 Flash", GEMINI_SVG, "$0.0065/min"], // not-available-as-livekit-inference
+    // ["gemini-3.0-flash", "Gemini 3.0 Flash", GEMINI_SVG, "$0.0040/min"], // not-available-as-livekit-inference
+    ["gemini-3.5-flash", "Gemini 3.5 Flash", GEMINI_SVG, "$0.0061/min"],
     ["gemini-3.1-flash-lite", "Gemini 3.1 Flash Lite", GEMINI_SVG, "$0.0010/min"],
     ["gemini-3.5-flash-lite", "Gemini 3.5 Flash Lite", GEMINI_SVG, "$0.0013/min"],
 ] as const
