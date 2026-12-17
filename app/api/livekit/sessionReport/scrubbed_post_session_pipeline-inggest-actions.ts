@@ -21,7 +21,8 @@ export const scrubbedPostSessionTranscriptWithToolCallsInngestProcess = scrubbed
         // =================== GET DATA FROM PARAMS ======================
         // ===============================================================
 
-        const { callId } = event.data
+        const { callId, piiCategories } = event.data
+        if (!Array.isArray(piiCategories) || piiCategories.length === 0) { return { success: false, callId, reason: "No PII categories selected" } }
 
         const { agentId, transcriptWithToolCalls, recordingUrl } = await step.run(
             SCRUBBED_POST_SESSION_TRANSCRIPT_WITH_TOOL_CALLS_INNGEST_CONSTANTS.steps.process.getCall,
@@ -55,7 +56,7 @@ export const scrubbedPostSessionTranscriptWithToolCallsInngestProcess = scrubbed
 
         const { assembly_ai_raw_replacements, scrubbedRecordingUrl_uploaded_ins3 } = await step.run(SCRUBBED_POST_SESSION_TRANSCRIPT_WITH_TOOL_CALLS_INNGEST_CONSTANTS.steps.process.redactAudio, async () => {
             const pre_signedRecordingUrl_s3 = await getPresignedS3Url(recordingUrl)
-            const result = await redactAudioWithAssemblyAI(pre_signedRecordingUrl_s3)
+            const result = await redactAudioWithAssemblyAI(pre_signedRecordingUrl_s3, piiCategories)
             const scrubbedRecordingUrl_uploaded_ins3 = await scrubbed_post_session_uploadScrubbedAudioToS3(callId, result.assembly_ai_raw_redactedAudioUrl)
 
             return {

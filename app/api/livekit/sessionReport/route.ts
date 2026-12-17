@@ -48,19 +48,34 @@ export async function POST(request: Request) {
       update: data,
     })
 
-    await scrubbedPostSessionTranscriptWithToolCallsInngestClient.send({
-      name: SCRUBBED_POST_SESSION_TRANSCRIPT_WITH_TOOL_CALLS_INNGEST_CONSTANTS.events.created,
-      data: {
-        callId: data.call_id,
-      },
-    })
+    // =======================================================
+    // =============== RESOLVE SCRUBBING =====================
+    // =======================================================
+
+    const agentConfig = agent.config as AgentSessionAgent["config"]
+    const piiCategories = agentConfig?.pii_config?.categories
+
+    if (Array.isArray(piiCategories) && piiCategories.length > 0) {
+      await scrubbedPostSessionTranscriptWithToolCallsInngestClient.send({
+        name: SCRUBBED_POST_SESSION_TRANSCRIPT_WITH_TOOL_CALLS_INNGEST_CONSTANTS.events.created,
+        data: {
+          callId: data.call_id,
+          piiCategories,
+        },
+      })
+    }
+
+    // =======================================================
+    // ============= BILLING PIPELINE START ==================
+    // =======================================================
+
 
     await billingInitializePostServiceBillingPipeline({
       body,
       agent: {
         ...agent,
         channel: agent.channel === "chat" ? "chat" : "voice",
-        config: agent.config as AgentSessionAgent["config"],
+        config: agentConfig,
         llmConfig: agent.llmConfig as AgentSessionAgent["llmConfig"],
       },
     })
