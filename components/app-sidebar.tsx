@@ -188,7 +188,7 @@ const data1 = {
     },
     {
       name: "Settings",
-      url: "/dashboard/settings",
+      url: "/dashboard/settings/limits",
       icon: <Settings2Icon />,
     },
   ],
@@ -203,7 +203,7 @@ const data2 = {
     },
     {
       name: "Reliability",
-      url: "/dashboard/settings/reliability",
+      url: "#",
       icon: <ShieldCheckIcon />,
     },
     {

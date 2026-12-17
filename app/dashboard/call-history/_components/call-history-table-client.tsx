@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { Dashboard_shared_history_pagination } from "../../_components/dashboard-shared-pagination"
 import { CallHistorySidebar } from "./call-history-sidebar"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useSidebar } from "@/components/ui/sidebar"
@@ -13,7 +14,7 @@ import {
     PopoverTrigger,
 } from "@/components/ui/popover"
 
-export function CallHistoryTableClient({ callRecords }: { callRecords: CallRecordDatabaseData[] }) {
+export function CallHistoryTableClient({ callRecords, pagination }: { callRecords: CallRecordDatabaseData[], pagination: { page: number, pageCount: number } }) {
     const [selectedRecord, setSelectedRecord] = useState<CallRecordDatabaseData | null>(null)
     const { state: sidebarState, isMobile } = useSidebar()
 
@@ -30,7 +31,7 @@ export function CallHistoryTableClient({ callRecords }: { callRecords: CallRecor
                         <TableBody>
                             {callRecords.map((record) => {
                                 const duration = formatDuration(record.duration_ms)
-                                const startedAt = formatDateTime(record.egress_started_at)
+                                const startedAt = formatDateTime(record.egress_started_at ?? record.start_timestamp)
                                 const sentiment = getUserSentiment(record.call_analysis)
                                 const outcome = getSessionOutcome(record.call_analysis)
 
@@ -55,6 +56,7 @@ export function CallHistoryTableClient({ callRecords }: { callRecords: CallRecor
                 </div>
                 {selectedRecord && <CallHistorySidebar record={selectedRecord} onOpenChange={(open) => !open && setSelectedRecord(null)} />}
             </div>
+            <Dashboard_shared_history_pagination {...pagination} />
         </section>
     )
 }

@@ -17,7 +17,7 @@ export function ChatHistorySidebar({ record, onOpenChange }: { record: CallRecor
             <SheetContent className="w-full gap-0 overflow-y-auto p-0 sm:max-w-3xl min-w-2xl">
                 <SheetHeader className="border-b p-6 pr-14">
                     <div className="flex flex-wrap items-center gap-3">
-                        <SheetTitle className="flex items-center gap-2 text-2xl"><MessageSquareTextIcon className="size-5" />{formatDateTime(record.start_timestamp)}</SheetTitle>
+                        <SheetTitle className="flex items-center gap-2 text-2xl"><MessageSquareTextIcon className="size-5" />{formatDateTime(record.egress_started_at ?? record.start_timestamp)}</SheetTitle>
                         <Badge variant={sessionStatus.variant}>{sessionStatus.label}</Badge>
                     </div>
                     <SheetDescription className="space-y-1"><span className="block">Agent: {record.agent_id ?? "—"}</span><span className="block">Session ID: {record.call_id}</span></SheetDescription>

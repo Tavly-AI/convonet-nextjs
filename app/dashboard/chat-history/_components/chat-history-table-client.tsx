@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { Dashboard_shared_history_pagination } from "../../_components/dashboard-shared-pagination"
 import type { CallRecordDatabaseData } from "@/app/api/livekit/sessionReport/types"
 import {
     formatDateTime,
@@ -18,7 +19,7 @@ import { cn } from "@/lib/utils"
 import { ChatHistorySidebar } from "./chat-history-sidebar"
 import { Billing_CallCost_Charges_BreakDown_Modal } from "../../call-history/_components/call-history-table-client"
 
-export function ChatHistoryTableClient({ chatRecords }: { chatRecords: CallRecordDatabaseData[] }) {
+export function ChatHistoryTableClient({ chatRecords, pagination }: { chatRecords: CallRecordDatabaseData[], pagination: { page: number, pageCount: number } }) {
     const [selectedRecord, setSelectedRecord] = useState<CallRecordDatabaseData | null>(null)
     const { state: sidebarState, isMobile } = useSidebar()
 
@@ -38,7 +39,7 @@ export function ChatHistoryTableClient({ chatRecords }: { chatRecords: CallRecor
                                 const outcome = getSessionOutcome(record.call_analysis)
 
                                 return <TableRow key={record.call_id} onClick={() => setSelectedRecord(record)} className="cursor-pointer">
-                                    <TableCell className="h-14 pl-4 font-medium">{formatDateTime(record.start_timestamp)}</TableCell>
+                                    <TableCell className="h-14 pl-4 font-medium">{formatDateTime(record.egress_started_at ?? record.start_timestamp)}</TableCell>
                                     <TableCell>{record.agent_id ?? "—"}</TableCell>
                                     <TableCell>{getMessageCount(record.transcript_object)}</TableCell>
                                     <TableCell>{formatDuration(record.duration_ms)}</TableCell>
@@ -54,6 +55,7 @@ export function ChatHistoryTableClient({ chatRecords }: { chatRecords: CallRecor
                 </div>
                 {selectedRecord && <ChatHistorySidebar record={selectedRecord} onOpenChange={(open) => !open && setSelectedRecord(null)} />}
             </div>
+            <Dashboard_shared_history_pagination {...pagination} />
         </section>
     )
 }

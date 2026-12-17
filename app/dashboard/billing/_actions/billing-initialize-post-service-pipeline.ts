@@ -1,5 +1,6 @@
 import "server-only"
 import { parsePhoneNumberFromString } from "libphonenumber-js/max"
+import pRetry from "p-retry"
 
 import { BILLING_GLOBAL_CONFIG_VALUES } from "../_lib/billing-payment-config"
 import { AGENT_CHANNELS } from "@/lib/constants"
@@ -160,11 +161,19 @@ async function calculateTelephonyRateCost(minutes: number, body: BillingGlobalTy
     return { cost: minutes * unit_price, unit_price }
 }
 
-async function getCallDurationMs_fromDB_after_participantLeft_webhook(callId: string, workspaceId: string) {
-    const callRecord = await prisma.callRecord.findUniqueOrThrow({
-        where: { call_id: callId, workspaceId },
-        select: { duration_ms: true },
-    })
 
-    return callRecord.duration_ms ?? 0
+// get duration from db with 6 retries
+async function getCallDurationMs_fromDB_after_participantLeft_webhook(callId: string, workspaceId: string) {
+    return pRetry(async () => {
+        const callRecord = await prisma.callRecord.findUniqueOrThrow({
+            where: { call_id: callId, workspaceId },
+            select: { duration_ms: true },
+        }).catch((error: unknown) => {
+            throw new pRetry.AbortError(error instanceof Error ? error : String(error))
+        })
+
+        if (callRecord.duration_ms === null) { throw new Error(`LiveKit participant duration is missing for call ${callId}`) }
+
+        return callRecord.duration_ms
+    }, { retries: 6, factor: 1, minTimeout: 500, maxTimeout: 500 })
 }
