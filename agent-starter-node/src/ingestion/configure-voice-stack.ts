@@ -5,7 +5,7 @@ import * as anthropic from "@livekit/agents-plugin-anthropic";
 import * as elevenlabs from "@livekit/agents-plugin-elevenlabs";
 import * as sarvam from "@livekit/agents-plugin-sarvam";
 
-import { VOICES_UPDATED, type Voice } from "../../../app/agents/_data/voices-updated.ts";
+import { VOICES_UPDATED, agent_session_model_get_tts_provider, type Voice } from "../../../app/agents/_data/voices-updated.ts";
 import type { RuntimeAgentConfig } from "./get-agent-config.ts";
 import { agent_session_model_get_llm_provider, type LlmProvider } from "../../../app/agents/_components/main/agent-session-model-server.tsx";
 import type { BILLING_GLOBAL_CONFIG_VALUES } from "../../../app/dashboard/billing/_lib/billing-payment-config.ts";
@@ -76,7 +76,7 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
     let tts;
 
     if (voice_updated?.provider === "cartesia") {
-        const model = formatModelId(agentConfig.config.voice_model?.startsWith("sonic-") ? agentConfig.config.voice_model : voice_updated.model);
+        const model = formatModelId(agent_session_model_get_tts_provider(agentConfig.config.voice_model) === "cartesia" ? agentConfig.config.voice_model ?? voice_updated.model : voice_updated.model);
         tts = new inference.TTS({
             model: `cartesia/${model}`,
             voice: voice_updated.voice_id,
@@ -88,7 +88,7 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
         });
     } else if (voice_updated?.provider === "elevenlabs") {
         tts = new elevenlabs.TTS({
-            modelID: agentConfig.config.voice_model?.startsWith("eleven_") ? agentConfig.config.voice_model : voice_updated.model,
+            modelID: agent_session_model_get_tts_provider(agentConfig.config.voice_model) === "elevenlabs" ? agentConfig.config.voice_model ?? voice_updated.model : voice_updated.model,
             voiceId: voice_updated.voice_id,
             language: languages.elevenlabs,
             enableSsmlParsing: Boolean(agentConfig.config.pronunciation_dictionary?.length),
@@ -97,6 +97,13 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
                 similarity_boost: 0.75,
                 speed: agentConfig.config.voice_speed ?? 1,
             },
+        });
+    } else if (voice_updated?.provider === "inworld") {
+        const model = agent_session_model_get_tts_provider(agentConfig.config.voice_model) === "inworld" ? agentConfig.config.voice_model ?? voice_updated.model : voice_updated.model;
+        tts = new inference.TTS({
+            model: `inworld/${model}`,
+            voice: voice_updated.voice_id,
+            language: languages.inworld,
         });
     } else {
         tts = new sarvam.TTS({
@@ -130,6 +137,7 @@ export function getProviderLanguages(language: RuntimeAgentConfig["config"]["lan
         deepgram: speechLanguage,
         elevenlabs: speechLanguage,
         cartesia: speechLanguage,
+        inworld: speechLanguage,
         sarvam: locale,
     };
 }
@@ -148,6 +156,7 @@ async function solveCustomVoice(agentId: string, voiceId: string): Promise<TtsVo
     const modelByProvider: Record<Voice["provider"], Voice["model"]> = {
         cartesia: "sonic 3.5",
         elevenlabs: "eleven_flash_v2_5",
+        inworld: "inworld-tts-2",
     };
 
     return {

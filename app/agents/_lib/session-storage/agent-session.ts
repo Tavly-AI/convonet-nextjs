@@ -62,6 +62,7 @@ export const DEFAULT_SPEECH_SETTINGS = {
 // =============== TTS_voiceSettings DEFAULT & TYPES =================
 // ===================================================================
 
+// app/agents/_data/voices-updated.ts
 export const VOICE_MODEL_MAP_MORE_SETTINGS = {
     eleven_flash_v2: "ElevenLabs Flash v2",
     eleven_flash_v2_5: "ElevenLabs Flash v2.5",
@@ -74,6 +75,8 @@ export const VOICE_MODEL_MAP_MORE_SETTINGS = {
     "sonic-3-latest": "Cartesia Sonic 3 Latest",
     "sonic-3.5": "Cartesia Sonic 3.5",
     "sonic-3.6": "Cartesia Sonic 3.6",
+    "inworld-tts-2": "Inworld Realtime TTS 2.0",
+    "inworld-tts-2-flash": "Inworld Realtime TTS 2.0 Flash",
 } as const satisfies Record<string, string>
 
 export type TTS_voiceSettings = {

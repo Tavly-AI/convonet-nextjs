@@ -21,10 +21,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import type { Voice } from "../../_data/voices-updated"
 import { addVoiceToWorkspace, type WorkspaceVoice } from "./voices-actions"
 
-type Provider = Voice["provider"]
+type Provider = WorkspaceVoice["provider"]
 type VoiceSearchResult = {
   voice_id: string
   name: string

@@ -9,7 +9,7 @@ import {
     VOICE_MODEL_MAP_MORE_SETTINGS,
     writeVoiceMoreSettings,
 } from "../../_lib/session-storage/agent-session"
-import type { Voice } from "../../_data/voices-updated"
+import { agent_session_model_get_tts_provider, type Voice } from "../../_data/voices-updated"
 
 export function VoiceMoreSettings({ provider }: { provider: Voice["provider"] | null }) {
     return (
@@ -35,11 +35,7 @@ function VoiceModelSettings({ provider }: { provider: Voice["provider"] | null }
     const [settings, setSettings] = React.useState(getVoiceMoreSettings)
 
     const available_models = Object.entries(VOICE_MODEL_MAP_MORE_SETTINGS)
-        .filter(([id]) =>
-            provider === "elevenlabs"
-                ? id.startsWith("eleven_")
-                : provider === "cartesia" && id.startsWith("sonic-")
-        )
+        .filter(([id]) => agent_session_model_get_tts_provider(id) === provider)
         .map(([value, label]) => ({ value, label }))
 
     return (

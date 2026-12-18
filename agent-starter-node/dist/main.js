@@ -11031,13 +11031,233 @@ var VOICES_UPDATED = [
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/pqHfZKP75CvOlQylNhV4/d782b3ff-84ba-4029-848c-acf01285524d.mp3",
     "provider": "elevenlabs",
     "model": "eleven_flash_v2_5"
+  },
+  {
+    "voice_id": "Abby",
+    "name": "Abby",
+    "description": "Bright, eager American child voice for characters and upbeat educational content.",
+    "accent": "us",
+    "gender": "female",
+    "language": "en",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Alex",
+    "name": "Alex",
+    "description": "Upbeat American English voice with a mid-range register and a slightly reedy sound, suited to tutoring and virtual companions.",
+    "accent": "us",
+    "gender": "male",
+    "language": "en",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Amina",
+    "name": "Amina",
+    "description": "Warm West African English voice with an unhurried, silky delivery for storytelling and community outreach.",
+    "accent": "us",
+    "gender": "female",
+    "language": "en",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Anjali",
+    "name": "Anjali",
+    "description": "Clear, assured Indian English voice with a polished delivery suited to tutoring and workplace training.",
+    "accent": "in",
+    "gender": "female",
+    "language": "en",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Riya",
+    "name": "Riya",
+    "description": "Polished Hindi voice with clear articulation and a measured pace for training and customer support.",
+    "accent": "in",
+    "gender": "female",
+    "language": "hi",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Pippa",
+    "name": "Pippa",
+    "description": "Relaxed Australian English voice with a direct, friendly delivery for tutorials and training.",
+    "accent": "au",
+    "gender": "female",
+    "language": "en",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Olivia",
+    "name": "Olivia",
+    "description": "Reassuring British English voice with a confident delivery for tutoring and patient support.",
+    "accent": "gb",
+    "gender": "female",
+    "language": "en",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "H\xE9l\xE8ne",
+    "name": "H\xE9l\xE8ne",
+    "description": "Smooth, lilting French voice suited to instructional videos and corporate narration.",
+    "accent": "fr",
+    "gender": "female",
+    "language": "fr",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Asuka",
+    "name": "Asuka",
+    "description": "Friendly young Japanese voice with a refined delivery for virtual assistants and automated phone menus.",
+    "accent": "jp",
+    "gender": "female",
+    "language": "ja",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Diego",
+    "name": "Diego",
+    "description": "Gentle Castilian Spanish voice with a calm delivery for tutorials and customer support.",
+    "accent": "es",
+    "gender": "male",
+    "language": "es",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Elena",
+    "name": "Elena",
+    "description": "Clear mid-range Russian voice with an even, informative tone for announcements and explainers.",
+    "accent": "ru",
+    "gender": "female",
+    "language": "ru",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Erik",
+    "name": "Erik",
+    "description": "Mature Dutch voice with a weathered texture and deliberate pacing for narration and informative podcasts.",
+    "accent": "nl",
+    "gender": "male",
+    "language": "nl",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Gianni",
+    "name": "Gianni",
+    "description": "Deep, smooth Italian voice with a brisk delivery for explainers and corporate narration.",
+    "accent": "it",
+    "gender": "male",
+    "language": "it",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Mait\xEA",
+    "name": "Mait\xEA",
+    "description": "Refined Brazilian Portuguese voice with a reassuring tone for customer support and corporate tutorials.",
+    "accent": "br",
+    "gender": "female",
+    "language": "pt",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Minji",
+    "name": "Minji",
+    "description": "Youthful Korean voice with lively, crisp delivery for commercials and virtual assistants.",
+    "accent": "kr",
+    "gender": "female",
+    "language": "ko",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Jing",
+    "name": "Jing",
+    "description": "Bright, fast-moving Mandarin voice for explainers, announcements, and automated phone menus.",
+    "accent": "cn",
+    "gender": "female",
+    "language": "zh",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Johanna",
+    "name": "Johanna",
+    "description": "Calm German voice with a low, smoky tone for meditation and instructional audio.",
+    "accent": "de",
+    "gender": "female",
+    "language": "de",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Nour",
+    "name": "Nour",
+    "description": "Polished Arabic voice with a gentle tone and even pacing for narration and customer support.",
+    "accent": "sa",
+    "gender": "female",
+    "language": "ar",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Yael",
+    "name": "Yael",
+    "description": "Easygoing mid-range Hebrew voice with steady pacing for narration and storytelling.",
+    "accent": "il",
+    "gender": "female",
+    "language": "he",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
+  },
+  {
+    "voice_id": "Szymon",
+    "name": "Szymon",
+    "description": "Warm Polish voice with a courteous, brisk delivery for training and customer support.",
+    "accent": "pl",
+    "gender": "male",
+    "language": "pl",
+    "preview_url": null,
+    "provider": "inworld",
+    "model": "inworld-tts-2"
   }
 ];
-
-// src/agent-config/realtime-transcription-settings/realtime-transcription-boosted-keywords.ts
-function realtime_transcription_resolveBoostedKeywords(config) {
-  const keywords = (config.boosted_keywords ?? []).map((word) => word.trim()).filter(Boolean);
-  return { keyterm: [...new Set(keywords)] };
+function agent_session_model_get_tts_provider(model) {
+  if (model?.startsWith("eleven_")) return "elevenlabs";
+  if (model?.startsWith("sonic-")) return "cartesia";
+  if (model?.startsWith("inworld-tts-")) return "inworld";
+  return void 0;
 }
 
 // ../app/agents/_components/main/agent-session-model-server.tsx
@@ -11045,11 +11265,19 @@ var CHATGPT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geom
 var CLAUDE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" image-rendering="optimizeQuality" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 512 509.64"><path fill="#D77655" d="M115.612 0h280.775C459.974 0 512 52.026 512 115.612v278.415c0 63.587-52.026 115.612-115.613 115.612H115.612C52.026 509.639 0 457.614 0 394.027V115.612C0 52.026 52.026 0 115.612 0z"/><path fill="#FCF2EE" fill-rule="nonzero" d="M142.27 316.619l73.655-41.326 1.238-3.589-1.238-1.996-3.589-.001-12.31-.759-42.084-1.138-36.498-1.516-35.361-1.896-8.897-1.895-8.34-10.995.859-5.484 7.482-5.03 10.717.935 23.683 1.617 35.537 2.452 25.782 1.517 38.193 3.968h6.064l.86-2.451-2.073-1.517-1.618-1.517-36.776-24.922-39.81-26.338-20.852-15.166-11.273-7.683-5.687-7.204-2.451-15.721 10.237-11.273 13.75.935 3.513.936 13.928 10.716 29.749 23.027 38.848 28.612 5.687 4.727 2.275-1.617.278-1.138-2.553-4.271-21.13-38.193-22.546-38.848-10.035-16.101-2.654-9.655c-.935-3.968-1.617-7.304-1.617-11.374l11.652-15.823 6.445-2.073 15.545 2.073 6.547 5.687 9.655 22.092 15.646 34.78 24.265 47.291 7.103 14.028 3.791 12.992 1.416 3.968 2.449-.001v-2.275l1.997-26.641 3.69-32.707 3.589-42.084 1.239-11.854 5.863-14.206 11.652-7.683 9.099 4.348 7.482 10.716-1.036 6.926-4.449 28.915-8.72 45.294-5.687 30.331h3.313l3.792-3.791 15.342-20.372 25.782-32.227 11.374-12.789 13.27-14.129 8.517-6.724 16.1-.001 11.854 17.617-5.307 18.199-16.581 21.029-13.75 17.819-19.716 26.54-12.309 21.231 1.138 1.694 2.932-.278 44.536-9.479 24.062-4.347 28.714-4.928 12.992 6.066 1.416 6.167-5.106 12.613-30.71 7.583-36.018 7.204-53.636 12.689-.657.48.758.935 24.164 2.275 10.337.556h25.301l47.114 3.514 12.309 8.139 7.381 9.959-1.238 7.583-18.957 9.655-25.579-6.066-59.702-14.205-20.474-5.106-2.83-.001v1.694l17.061 16.682 31.266 28.233 39.152 36.397 1.997 8.999-5.03 7.102-5.307-.758-34.401-25.883-13.27-11.651-30.053-25.302-1.996-.001v2.654l6.926 10.136 36.574 54.975 1.895 16.859-2.653 5.485-9.479 3.311-10.414-1.895-21.408-30.054-22.092-33.844-17.819-30.331-2.173 1.238-10.515 113.261-4.929 5.788-11.374 4.348-9.478-7.204-5.03-11.652 5.03-23.027 6.066-30.052 4.928-23.886 4.449-29.674 2.654-9.858-.177-.657-2.173.278-22.37 30.71-34.021 45.977-26.919 28.815-6.445 2.553-11.173-5.789 1.037-10.337 6.243-9.2 37.257-47.392 22.47-29.371 14.508-16.961-.101-2.451h-.859l-98.954 64.251-17.618 2.275-7.583-7.103.936-11.652 3.589-3.791 29.749-20.474-.101.102.024.101z"/></svg>';
 var GEMINI_SVG = '<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 65 65"><mask id="maskme" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="65" height="65"><path d="M32.447 0c.68 0 1.273.465 1.439 1.125a38.904 38.904 0 001.999 5.905c2.152 5 5.105 9.376 8.854 13.125 3.751 3.75 8.126 6.703 13.125 8.855a38.98 38.98 0 005.906 1.999c.66.166 1.124.758 1.124 1.438 0 .68-.464 1.273-1.125 1.439a38.902 38.902 0 00-5.905 1.999c-5 2.152-9.375 5.105-13.125 8.854-3.749 3.751-6.702 8.126-8.854 13.125a38.973 38.973 0 00-2 5.906 1.485 1.485 0 01-1.438 1.124c-.68 0-1.272-.464-1.438-1.125a38.913 38.913 0 00-2-5.905c-2.151-5-5.103-9.375-8.854-13.125-3.75-3.749-8.125-6.702-13.125-8.854a38.973 38.973 0 00-5.905-2A1.485 1.485 0 010 32.448c0-.68.465-1.272 1.125-1.438a38.903 38.903 0 005.905-2c5-2.151 9.376-5.104 13.125-8.854 3.75-3.749 6.703-8.125 8.855-13.125a38.972 38.972 0 001.999-5.905A1.485 1.485 0 0132.447 0z" fill="#000"/><path d="M32.447 0c.68 0 1.273.465 1.439 1.125a38.904 38.904 0 001.999 5.905c2.152 5 5.105 9.376 8.854 13.125 3.751 3.75 8.126 6.703 13.125 8.855a38.98 38.98 0 005.906 1.999c.66.166 1.124.758 1.124 1.438 0 .68-.464 1.273-1.125 1.439a38.902 38.902 0 00-5.905 1.999c-5 2.152-9.375 5.105-13.125 8.854-3.749 3.751-6.702 8.126-8.854 13.125a38.973 38.973 0 00-2 5.906 1.485 1.485 0 01-1.438 1.124c-.68 0-1.272-.464-1.438-1.125a38.913 38.913 0 00-2-5.905c-2.151-5-5.103-9.375-8.854-13.125-3.75-3.749-8.125-6.702-13.125-8.854a38.973 38.973 0 00-5.905-2A1.485 1.485 0 010 32.448c0-.68.465-1.272 1.125-1.438a38.903 38.903 0 005.905-2c5-2.151 9.376-5.104 13.125-8.854 3.75-3.749 6.703-8.125 8.855-13.125a38.972 38.972 0 001.999-5.905A1.485 1.485 0 0132.447 0z" fill="url(#prefix__paint0_linear_2001_67)"/></mask><g mask="url(#maskme)"><g filter="url(#prefix__filter0_f_2001_67)"><path d="M-5.859 50.734c7.498 2.663 16.116-2.33 19.249-11.152 3.133-8.821-.406-18.131-7.904-20.794-7.498-2.663-16.116 2.33-19.25 11.151-3.132 8.822.407 18.132 7.905 20.795z" fill="#FFE432"/></g><g filter="url(#prefix__filter1_f_2001_67)"><path d="M27.433 21.649c10.3 0 18.651-8.535 18.651-19.062 0-10.528-8.35-19.062-18.651-19.062S8.78-7.94 8.78 2.587c0 10.527 8.35 19.062 18.652 19.062z" fill="#FC413D"/></g><g filter="url(#prefix__filter2_f_2001_67)"><path d="M20.184 82.608c10.753-.525 18.918-12.244 18.237-26.174-.68-13.93-9.95-24.797-20.703-24.271C6.965 32.689-1.2 44.407-.519 58.337c.681 13.93 9.95 24.797 20.703 24.271z" fill="#00B95C"/></g><g filter="url(#prefix__filter3_f_2001_67)"><path d="M20.184 82.608c10.753-.525 18.918-12.244 18.237-26.174-.68-13.93-9.95-24.797-20.703-24.271C6.965 32.689-1.2 44.407-.519 58.337c.681 13.93 9.95 24.797 20.703 24.271z" fill="#00B95C"/></g><g filter="url(#prefix__filter4_f_2001_67)"><path d="M30.954 74.181c9.014-5.485 11.427-17.976 5.389-27.9-6.038-9.925-18.241-13.524-27.256-8.04-9.015 5.486-11.428 17.977-5.39 27.902 6.04 9.924 18.242 13.523 27.257 8.038z" fill="#00B95C"/></g><g filter="url(#prefix__filter5_f_2001_67)"><path d="M67.391 42.993c10.132 0 18.346-7.91 18.346-17.666 0-9.757-8.214-17.667-18.346-17.667s-18.346 7.91-18.346 17.667c0 9.757 8.214 17.666 18.346 17.666z" fill="#3186FF"/></g><g filter="url(#prefix__filter6_f_2001_67)"><path d="M-13.065 40.944c9.33 7.094 22.959 4.869 30.442-4.972 7.483-9.84 5.987-23.569-3.343-30.663C4.704-1.786-8.924.439-16.408 10.28c-7.483 9.84-5.986 23.57 3.343 30.664z" fill="#FBBC04"/></g><g filter="url(#prefix__filter7_f_2001_67)"><path d="M34.74 51.43c11.135 7.656 25.896 5.524 32.968-4.764 7.073-10.287 3.779-24.832-7.357-32.488C49.215 6.52 34.455 8.654 27.382 18.94c-7.072 10.288-3.779 24.833 7.357 32.49z" fill="#3186FF"/></g><g filter="url(#prefix__filter8_f_2001_67)"><path d="M54.984-2.336c2.833 3.852-.808 11.34-8.131 16.727-7.324 5.387-15.557 6.631-18.39 2.78-2.833-3.853.807-11.342 8.13-16.728 7.324-5.387 15.558-6.631 18.39-2.78z" fill="#749BFF"/></g><g filter="url(#prefix__filter9_f_2001_67)"><path d="M31.727 16.104C43.053 5.598 46.94-8.626 40.41-15.666c-6.53-7.04-21.006-4.232-32.332 6.274s-15.214 24.73-8.683 31.77c6.53 7.04 21.006 4.232 32.332-6.274z" fill="#FC413D"/></g><g filter="url(#prefix__filter10_f_2001_67)"><path d="M8.51 53.838c6.732 4.818 14.46 5.55 17.262 1.636 2.802-3.915-.384-10.994-7.116-15.812-6.731-4.818-14.46-5.55-17.261-1.636-2.802 3.915.383 10.994 7.115 15.812z" fill="#FFEE48"/></g></g><defs><filter id="prefix__filter0_f_2001_67" x="-19.824" y="13.152" width="39.274" height="43.217" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="2.46" result="effect1_foregroundBlur_2001_67"/></filter><filter id="prefix__filter1_f_2001_67" x="-15.001" y="-40.257" width="84.868" height="85.688" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="11.891" result="effect1_foregroundBlur_2001_67"/></filter><filter id="prefix__filter2_f_2001_67" x="-20.776" y="11.927" width="79.454" height="90.916" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="10.109" result="effect1_foregroundBlur_2001_67"/></filter><filter id="prefix__filter3_f_2001_67" x="-20.776" y="11.927" width="79.454" height="90.916" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="10.109" result="effect1_foregroundBlur_2001_67"/></filter><filter id="prefix__filter4_f_2001_67" x="-19.845" y="15.459" width="79.731" height="81.505" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="10.109" result="effect1_foregroundBlur_2001_67"/></filter><filter id="prefix__filter5_f_2001_67" x="29.832" y="-11.552" width="75.117" height="73.758" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="9.606" result="effect1_foregroundBlur_2001_67"/></filter><filter id="prefix__filter6_f_2001_67" x="-38.583" y="-16.253" width="78.135" height="78.758" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="8.706" result="effect1_foregroundBlur_2001_67"/></filter><filter id="prefix__filter7_f_2001_67" x="8.107" y="-5.966" width="78.877" height="77.539" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="7.775" result="effect1_foregroundBlur_2001_67"/></filter><filter id="prefix__filter8_f_2001_67" x="13.587" y="-18.488" width="56.272" height="51.81" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="6.957" result="effect1_foregroundBlur_2001_67"/></filter><filter id="prefix__filter9_f_2001_67" x="-15.526" y="-31.297" width="70.856" height="69.306" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="5.876" result="effect1_foregroundBlur_2001_67"/></filter><filter id="prefix__filter10_f_2001_67" x="-14.168" y="20.964" width="55.501" height="51.571" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="7.273" result="effect1_foregroundBlur_2001_67"/></filter><linearGradient id="prefix__paint0_linear_2001_67" x1="18.447" y1="43.42" x2="52.153" y2="15.004" gradientUnits="userSpaceOnUse"><stop stop-color="#4893FC"/><stop offset=".27" stop-color="#4893FC"/><stop offset=".777" stop-color="#969DFF"/><stop offset="1" stop-color="#BD99FE"/></linearGradient></defs></svg>';
 var LLM_MODELS = [
+  ["gpt-6-luna", "GPT 6 Luna", CHATGPT_SVG, "$0.0004/min", true],
+  ["gpt-6.2-sol", "GPT 6.2 Sol", CHATGPT_SVG, "$0.0077/min", true],
+  ["gpt-6.3-astra", "GPT 6.3 Astra", CHATGPT_SVG, "$0.0310/min", true],
   ["gpt-5.6-terra", "GPT 5.6 Terra", CHATGPT_SVG, "$0.0081/min", true],
-  ["gpt-5.5", "GPT 5.5", CHATGPT_SVG, "$0.0379/min", true],
-  ["gpt-5.4", "GPT 5.4", CHATGPT_SVG, "$0.0189/min", true],
+  ["gpt-5.5", "GPT 5.5", CHATGPT_SVG, "$0.0203/min", true],
+  ["gpt-5.4", "GPT 5.4", CHATGPT_SVG, "$0.0101/min", true],
   ["gpt-4.1", "GPT 4.1", CHATGPT_SVG, "$0.0074/min", true],
   ["claude-5-sonnet", "Claude 5 Sonnet", CLAUDE_SVG, "$0.0300/min", true],
+  ["gpt-6.2-astra", "GPT 6.2 Astra", CHATGPT_SVG, "$0.0310/min"],
+  ["gpt-6.1-sol", "GPT 6.1 Sol", CHATGPT_SVG, "$0.0077/min"],
+  ["gpt-6.1-terra", "GPT 6.1 Terra", CHATGPT_SVG, "$0.0039/min"],
+  ["gpt-6-sol", "GPT 6 Sol", CHATGPT_SVG, "$0.0077/min"],
+  ["gpt-5.6-sol", "GPT 5.6 Sol", CHATGPT_SVG, "$0.0155/min"],
   ["gpt-5.2", "GPT 5.2", CHATGPT_SVG, "$0.0077/min"],
   ["gpt-5.1", "GPT 5.1", CHATGPT_SVG, "$0.0065/min"],
   ["gpt-5", "GPT 5", CHATGPT_SVG, "$0.0055/min"],
@@ -11065,10 +11293,23 @@ var LLM_MODELS = [
   ["gpt-4.1-nano", "GPT 4.1 Nano", CHATGPT_SVG, "$0.0005/min"],
   // ["gemini-3.6-flash", "Gemini 3.6 Flash", GEMINI_SVG, "$0.0065/min"], // not-available-as-livekit-inference
   // ["gemini-3.0-flash", "Gemini 3.0 Flash", GEMINI_SVG, "$0.0040/min"], // not-available-as-livekit-inference
+  ["gemma-4-31b-it", "Gemma 4 31B", GEMINI_SVG, "$0.0014/min"],
   ["gemini-3.5-flash", "Gemini 3.5 Flash", GEMINI_SVG, "$0.0061/min"],
   ["gemini-3.1-flash-lite", "Gemini 3.1 Flash Lite", GEMINI_SVG, "$0.0010/min"],
   ["gemini-3.5-flash-lite", "Gemini 3.5 Flash Lite", GEMINI_SVG, "$0.0013/min"]
 ];
+function agent_session_model_get_llm_provider(model) {
+  if (model.startsWith("gpt-")) return "gpt";
+  if (model.startsWith("claude-")) return "claude";
+  if (model.startsWith("gemini-") || model.startsWith("gemma-")) return "gemini";
+  return void 0;
+}
+
+// src/agent-config/realtime-transcription-settings/realtime-transcription-boosted-keywords.ts
+function realtime_transcription_resolveBoostedKeywords(config) {
+  const keywords = (config.boosted_keywords ?? []).map((word) => word.trim()).filter(Boolean);
+  return { keyterm: [...new Set(keywords)] };
+}
 
 // ../app/dashboard/billing/_lib/billing-payment-config.ts
 var BILLING_GLOBAL_CONFIG_VALUES = {
@@ -11143,10 +11384,22 @@ var BILLING_GLOBAL_CONFIG_VALUES = {
     "sonic-3": 0.03,
     "sonic-3-latest": 0.03,
     "sonic-3.5": 0.03,
-    "sonic-3.6": 0.03
+    "sonic-3.6": 0.03,
+    // https://livekit.com/pricing/inference
+    "inworld-tts-2": 0.025,
+    "inworld-tts-2-flash": 0.015
   },
   // USD per AI text message: https://www.retellai.com/pricing#pricing_breakdown
   chatLlm: {
+    "gpt-6-luna": 1e-3,
+    "gpt-6-sol": 0.02,
+    "gpt-6.1-sol": 0.02,
+    "gpt-6.1-terra": 0.01,
+    "gpt-5.6-sol": 0.04,
+    // Use comparable model rates where Retell does not publish a per-message rate.
+    "gpt-6.2-sol": 0.02,
+    "gpt-6.2-astra": 0.1,
+    "gpt-6.3-astra": 0.1,
     "gpt-5.6-terra": 0.0208,
     "gpt-5.5": 0.05,
     "gpt-5.4": 0.025,
@@ -11158,6 +11411,8 @@ var BILLING_GLOBAL_CONFIG_VALUES = {
     "claude-4.6-sonnet": 0.03,
     "claude-4.5-sonnet": 0.03,
     "claude-4.5-haiku": 7e-3,
+    "gemma-4-31b-it": 3e-3,
+    // Use the comparable Gemini 3.5 Flash Lite chat rate.
     "gemini-3.5-flash": 0.015,
     "gpt-5.6-luna": 2e-3,
     "gpt-5.4-mini": 75e-4,
@@ -11196,18 +11451,11 @@ async function createVoiceStack(agentId, agentConfig) {
   const temperature = agentConfig.llmConfig.model_temperature ?? 0.2;
   const boundedTemprature = Number.isFinite(temperature) ? Math.max(0.2, Math.min(0.8, temperature)) : 0.2;
   let llm3;
-  if (model.startsWith("gpt-")) {
-    llm3 = new inference.LLM({
-      model: `openai/${model}`,
-      modelOptions: {
-        max_completion_tokens: 512,
-        ...model.startsWith("gpt-4.1") ? { temperature: boundedTemprature } : {}
-        // not all gpt-models supports temperature
-      }
-    });
-  } else if (model.startsWith("claude-")) {
+  if (agent_session_model_get_llm_provider(model) === "gpt") {
+    llm3 = new inference.LLM({ model: `openai/${model}`, modelOptions: { max_completion_tokens: 512 } });
+  } else if (agent_session_model_get_llm_provider(model) === "claude") {
     llm3 = new anthropic.LLM({ model, temperature: boundedTemprature });
-  } else if (model.startsWith("gemini-")) {
+  } else if (agent_session_model_get_llm_provider(model) === "gemini") {
     llm3 = new inference.LLM({ model: `google/${model}` });
   } else {
     llm3 = openai.LLM.withGroq({ model: "openai/gpt-oss-120b", temperature: boundedTemprature });
@@ -11235,7 +11483,7 @@ async function createVoiceStack(agentId, agentConfig) {
   }
   let tts;
   if (voice_updated?.provider === "cartesia") {
-    const model2 = formatModelId(agentConfig.config.voice_model?.startsWith("sonic-") ? agentConfig.config.voice_model : voice_updated.model);
+    const model2 = formatModelId(agent_session_model_get_tts_provider(agentConfig.config.voice_model) === "cartesia" ? agentConfig.config.voice_model ?? voice_updated.model : voice_updated.model);
     tts = new inference.TTS({
       model: `cartesia/${model2}`,
       voice: voice_updated.voice_id,
@@ -11247,7 +11495,7 @@ async function createVoiceStack(agentId, agentConfig) {
     });
   } else if (voice_updated?.provider === "elevenlabs") {
     tts = new elevenlabs.TTS({
-      modelID: agentConfig.config.voice_model?.startsWith("eleven_") ? agentConfig.config.voice_model : voice_updated.model,
+      modelID: agent_session_model_get_tts_provider(agentConfig.config.voice_model) === "elevenlabs" ? agentConfig.config.voice_model ?? voice_updated.model : voice_updated.model,
       voiceId: voice_updated.voice_id,
       language: languages.elevenlabs,
       enableSsmlParsing: Boolean(agentConfig.config.pronunciation_dictionary?.length),
@@ -11256,6 +11504,13 @@ async function createVoiceStack(agentId, agentConfig) {
         similarity_boost: 0.75,
         speed: agentConfig.config.voice_speed ?? 1
       }
+    });
+  } else if (voice_updated?.provider === "inworld") {
+    const model2 = agent_session_model_get_tts_provider(agentConfig.config.voice_model) === "inworld" ? agentConfig.config.voice_model ?? voice_updated.model : voice_updated.model;
+    tts = new inference.TTS({
+      model: `inworld/${model2}`,
+      voice: voice_updated.voice_id,
+      language: languages.inworld
     });
   } else {
     tts = new sarvam.TTS({
@@ -11279,6 +11534,7 @@ function getProviderLanguages(language) {
     deepgram: speechLanguage,
     elevenlabs: speechLanguage,
     cartesia: speechLanguage,
+    inworld: speechLanguage,
     sarvam: locale
   };
 }
@@ -11289,7 +11545,8 @@ async function solveCustomVoice(agentId, voiceId) {
   if (!customVoice?.provider) return void 0;
   const modelByProvider = {
     cartesia: "sonic 3.5",
-    elevenlabs: "eleven_flash_v2_5"
+    elevenlabs: "eleven_flash_v2_5",
+    inworld: "inworld-tts-2"
   };
   return {
     provider: customVoice.provider,

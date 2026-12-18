@@ -7,12 +7,12 @@ export type Voice = {
     gender: "male" | "female" | "neutral"
     language: "ar" | "bg" | "bn" | "cs" | "da" | "de" | "el" | "en" | "es" | "fi" | "fr" | "gu" | "he" | "hi" | "hr" | "hu" | "id" | "it" | "ja" | "ka" | "kn" | "ko" | "ml" | "mr" | "ms" | "nl" | "no" | "pa" | "pl" | "pt" | "ro" | "ru" | "sk" | "sv" | "ta" | "te" | "th" | "tl" | "tr" | "uk" | "vi" | "zh" | null
     preview_url: string | null
-    provider: "cartesia" | "elevenlabs"
-    model: "sonic 3.5" | "sonic 3" | "eleven_flash_v2_5"
+    provider: "cartesia" | "elevenlabs" | "inworld"
+    model: "sonic 3.5" | "sonic 3" | "eleven_flash_v2_5" | "inworld-tts-2"
     recommended?: boolean
 }
 
-export const VOICES_UPDATED: Voice[] = [
+export const VOICES_UPDATED = [
     {
         "voice_id": "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4",
         "name": "Skylar - Friendly Guide",
@@ -9731,5 +9731,233 @@ export const VOICES_UPDATED: Voice[] = [
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/pqHfZKP75CvOlQylNhV4/d782b3ff-84ba-4029-848c-acf01285524d.mp3",
         "provider": "elevenlabs",
         "model": "eleven_flash_v2_5"
+    },
+    {
+        "voice_id": "Abby",
+        "name": "Abby",
+        "description": "Bright, eager American child voice for characters and upbeat educational content.",
+        "accent": "us",
+        "gender": "female",
+        "language": "en",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Alex",
+        "name": "Alex",
+        "description": "Upbeat American English voice with a mid-range register and a slightly reedy sound, suited to tutoring and virtual companions.",
+        "accent": "us",
+        "gender": "male",
+        "language": "en",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Amina",
+        "name": "Amina",
+        "description": "Warm West African English voice with an unhurried, silky delivery for storytelling and community outreach.",
+        "accent": "us",
+        "gender": "female",
+        "language": "en",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Anjali",
+        "name": "Anjali",
+        "description": "Clear, assured Indian English voice with a polished delivery suited to tutoring and workplace training.",
+        "accent": "in",
+        "gender": "female",
+        "language": "en",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Riya",
+        "name": "Riya",
+        "description": "Polished Hindi voice with clear articulation and a measured pace for training and customer support.",
+        "accent": "in",
+        "gender": "female",
+        "language": "hi",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Pippa",
+        "name": "Pippa",
+        "description": "Relaxed Australian English voice with a direct, friendly delivery for tutorials and training.",
+        "accent": "au",
+        "gender": "female",
+        "language": "en",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Olivia",
+        "name": "Olivia",
+        "description": "Reassuring British English voice with a confident delivery for tutoring and patient support.",
+        "accent": "gb",
+        "gender": "female",
+        "language": "en",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Hélène",
+        "name": "Hélène",
+        "description": "Smooth, lilting French voice suited to instructional videos and corporate narration.",
+        "accent": "fr",
+        "gender": "female",
+        "language": "fr",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Asuka",
+        "name": "Asuka",
+        "description": "Friendly young Japanese voice with a refined delivery for virtual assistants and automated phone menus.",
+        "accent": "jp",
+        "gender": "female",
+        "language": "ja",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Diego",
+        "name": "Diego",
+        "description": "Gentle Castilian Spanish voice with a calm delivery for tutorials and customer support.",
+        "accent": "es",
+        "gender": "male",
+        "language": "es",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Elena",
+        "name": "Elena",
+        "description": "Clear mid-range Russian voice with an even, informative tone for announcements and explainers.",
+        "accent": "ru",
+        "gender": "female",
+        "language": "ru",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Erik",
+        "name": "Erik",
+        "description": "Mature Dutch voice with a weathered texture and deliberate pacing for narration and informative podcasts.",
+        "accent": "nl",
+        "gender": "male",
+        "language": "nl",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Gianni",
+        "name": "Gianni",
+        "description": "Deep, smooth Italian voice with a brisk delivery for explainers and corporate narration.",
+        "accent": "it",
+        "gender": "male",
+        "language": "it",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Maitê",
+        "name": "Maitê",
+        "description": "Refined Brazilian Portuguese voice with a reassuring tone for customer support and corporate tutorials.",
+        "accent": "br",
+        "gender": "female",
+        "language": "pt",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Minji",
+        "name": "Minji",
+        "description": "Youthful Korean voice with lively, crisp delivery for commercials and virtual assistants.",
+        "accent": "kr",
+        "gender": "female",
+        "language": "ko",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Jing",
+        "name": "Jing",
+        "description": "Bright, fast-moving Mandarin voice for explainers, announcements, and automated phone menus.",
+        "accent": "cn",
+        "gender": "female",
+        "language": "zh",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Johanna",
+        "name": "Johanna",
+        "description": "Calm German voice with a low, smoky tone for meditation and instructional audio.",
+        "accent": "de",
+        "gender": "female",
+        "language": "de",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Nour",
+        "name": "Nour",
+        "description": "Polished Arabic voice with a gentle tone and even pacing for narration and customer support.",
+        "accent": "sa",
+        "gender": "female",
+        "language": "ar",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Yael",
+        "name": "Yael",
+        "description": "Easygoing mid-range Hebrew voice with steady pacing for narration and storytelling.",
+        "accent": "il",
+        "gender": "female",
+        "language": "he",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
+    },
+    {
+        "voice_id": "Szymon",
+        "name": "Szymon",
+        "description": "Warm Polish voice with a courteous, brisk delivery for training and customer support.",
+        "accent": "pl",
+        "gender": "male",
+        "language": "pl",
+        "preview_url": null,
+        "provider": "inworld",
+        "model": "inworld-tts-2"
     }
-]
+] satisfies Voice[]
+
+
+export function agent_session_model_get_tts_provider(model?: string | null): Voice["provider"] | undefined {
+    if (model?.startsWith("eleven_")) return "elevenlabs"
+    if (model?.startsWith("sonic-")) return "cartesia"
+    if (model?.startsWith("inworld-tts-")) return "inworld"
+    return undefined
+}

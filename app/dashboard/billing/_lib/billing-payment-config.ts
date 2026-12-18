@@ -73,6 +73,9 @@ export const BILLING_GLOBAL_CONFIG_VALUES = {
         "sonic-3-latest": 0.03,
         "sonic-3.5": 0.03,
         "sonic-3.6": 0.03,
+        // https://livekit.com/pricing/inference
+        "inworld-tts-2": 0.025,
+        "inworld-tts-2-flash": 0.015,
     } satisfies Record<keyof typeof VOICE_MODEL_MAP_MORE_SETTINGS, number>,
 
     // USD per AI text message: https://www.retellai.com/pricing#pricing_breakdown

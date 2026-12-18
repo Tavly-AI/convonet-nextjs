@@ -58,6 +58,7 @@ type Provider = Voice["provider"]
 const PROVIDERS = [
   { value: "cartesia", label: "Cartesia" },
   { value: "elevenlabs", label: "ElevenLabs" },
+  { value: "inworld", label: "Inworld" },
 ] satisfies { value: Provider; label: string }[]
 
 const ACCENTS = [
@@ -169,7 +170,7 @@ export function VoiceModalPopup({
             onValueChange={(value) => setProvider(value as Provider)}
             className="gap-4"
           >
-            <TabsList className="grid h-auto w-full grid-cols-2">
+            <TabsList className="grid h-auto w-full grid-cols-3">
               {PROVIDERS.map((item) => (
                 <TabsTrigger key={item.value} value={item.value}>
                   {item.label}
@@ -179,13 +180,15 @@ export function VoiceModalPopup({
           </Tabs>
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <CustomVoiceModal
-              provider={provider}
-              onVoiceAdded={(voice) => {
-                setCustomVoices((voices) => [...voices.filter((item) => item.provider !== voice.provider || item.voice_id !== voice.voice_id), voice,])
-                writeVoiceId(voice.voice_id)
-                window.dispatchEvent(new Event("voice-changed"))
-              }} />
+            {provider !== "inworld" && (
+              <CustomVoiceModal
+                provider={provider}
+                onVoiceAdded={(voice) => {
+                  setCustomVoices((voices) => [...voices.filter((item) => item.provider !== voice.provider || item.voice_id !== voice.voice_id), voice,])
+                  writeVoiceId(voice.voice_id)
+                  window.dispatchEvent(new Event("voice-changed"))
+                }} />
+            )}
 
 
             <VoiceFilters
