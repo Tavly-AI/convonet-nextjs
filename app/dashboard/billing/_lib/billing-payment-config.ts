@@ -77,6 +77,15 @@ export const BILLING_GLOBAL_CONFIG_VALUES = {
 
     // USD per AI text message: https://www.retellai.com/pricing#pricing_breakdown
     chatLlm: {
+        "gpt-6-luna": 0.001,
+        "gpt-6-sol": 0.02,
+        "gpt-6.1-sol": 0.02,
+        "gpt-6.1-terra": 0.01,
+        "gpt-5.6-sol": 0.04,
+        // Use comparable model rates where Retell does not publish a per-message rate.
+        "gpt-6.2-sol": 0.02,
+        "gpt-6.2-astra": 0.1,
+        "gpt-6.3-astra": 0.1,
         "gpt-5.6-terra": 0.0208,
         "gpt-5.5": 0.05,
         "gpt-5.4": 0.025,

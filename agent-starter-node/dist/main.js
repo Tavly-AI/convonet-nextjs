@@ -1,14 +1,14 @@
 // src/main.ts
-import { ServerOptions, cli, defineAgent, inference as inference3, voice as voice11 } from "@livekit/agents";
+import { ServerOptions, cli, defineAgent, inference as inference3, voice as voice10 } from "@livekit/agents";
 import dotenv from "dotenv";
 import { existsSync } from "fs";
 import { fileURLToPath } from "url";
 
 // src/single-prompt/single-prompt-runtime.ts
-import { Agent, dedent as dedent2 } from "@livekit/agents";
+import { Agent as Agent2, dedent as dedent2 } from "@livekit/agents";
 
 // src/sharable-code/agent-helpers.ts
-import { dedent } from "@livekit/agents";
+import { Agent, dedent } from "@livekit/agents";
 
 // src/agent-config/mcp-settings/mcp-tools.ts
 import { llm } from "@livekit/agents";
@@ -11229,7 +11229,7 @@ async function createVoiceStack(agentId, agentConfig) {
     }
   });
   const voiceId = agentConfig.config.voiceId?.trim() || "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4";
-  let voice_updated = VOICES_UPDATED.find((voice12) => voice12.voice_id === voiceId);
+  let voice_updated = VOICES_UPDATED.find((voice11) => voice11.voice_id === voiceId);
   if (!voice_updated) {
     voice_updated = await solveCustomVoice(agentId, voiceId);
   }
@@ -11359,6 +11359,42 @@ function getHandbookInstructions(agentConfig) {
 Apply these conversation guidelines while following the agent's task instructions and required flow transitions.
 ${enabledGuidelines.join("\n")}`;
 }
+var Hold_conversation_NO_RESPONSE_NEEDED_requestHandler = class {
+  static async *llmNode(ctx, chatCtx, toolCtx, modelSettings) {
+    const stream = await Agent.default.llmNode(ctx.agent, chatCtx, toolCtx, modelSettings);
+    if (!stream) return;
+    const markers = ["NO_RESPONSE_NEEDED", "NO_RESPONSE_NEED"];
+    const buffered = [];
+    let openingText = "";
+    let passthrough = false;
+    for await (const chunk of stream) {
+      if (passthrough) {
+        yield chunk;
+        continue;
+      }
+      buffered.push(chunk);
+      openingText += typeof chunk === "string" ? chunk : chunk.delta?.content ?? "";
+      const text = openingText.trimStart();
+      if (markers.some((marker) => marker.startsWith(text) || marker === text.trimEnd())) continue;
+      yield* buffered;
+      buffered.length = 0;
+      passthrough = true;
+    }
+    if (!markers.includes(openingText.trim())) {
+      yield* buffered;
+      return;
+    }
+    for (const chunk of buffered) {
+      if (typeof chunk === "string") continue;
+      if (!chunk.delta) {
+        yield chunk;
+        continue;
+      }
+      const { content: _content, ...delta } = chunk.delta;
+      yield { ...chunk, delta };
+    }
+  }
+};
 
 // src/single-prompt/helper-functions.ts
 import { voice as voice3 } from "@livekit/agents";
@@ -11424,7 +11460,7 @@ function getSafetyGuardrailInstructions(agentConfig) {
 
 // src/single-prompt/single-prompt-runtime.ts
 function createSinglePromptAgentFromData(agentConfig) {
-  return Agent.create({
+  return Agent2.create({
     instructions: dedent2` 
             ${agentConfig.llmConfig.generalPrompt.trim() || DEFAULT_GENERAL_PROMPT}
             ${getHandbookInstructions(agentConfig)}
@@ -11434,6 +11470,8 @@ function createSinglePromptAgentFromData(agentConfig) {
     onEnter(ctx) {
       resolveSinglePromptBeginMessage(ctx, agentConfig);
     },
+    // handle NO_RESPONSE_NEEDED
+    llmNode: Hold_conversation_NO_RESPONSE_NEEDED_requestHandler.llmNode,
     tools: createAllAgentToolsAvailable(agentConfig)
   });
 }
@@ -11442,7 +11480,7 @@ var DEFAULT_GENERAL_PROMPT = dedent2`
 `;
 
 // src/conversational-flow/conversational-flow-runtime.ts
-import { Agent as Agent2, handoff as handoff3, tool as tool10 } from "@livekit/agents";
+import { Agent as Agent3, handoff as handoff3, tool as tool10 } from "@livekit/agents";
 function createConversationalFlowAgentFromData(nodes, agentConfig) {
   const getNode = (id) => {
     const node = new Map(nodes.map((node2) => [node2.id, node2])).get(id);
@@ -11454,7 +11492,7 @@ function createConversationalFlowAgentFromData(nodes, agentConfig) {
     if (node.type !== "conversation" && node.type !== "subagent") {
       throw new Error(`Flow node ${id} has unsupported type: ${node.type}`);
     }
-    return Agent2.create({
+    return Agent3.create({
       instructions: `
                 ${agentConfig.llmConfig.generalPrompt.trim() || "You are a helpful voice assistant."}
 
@@ -11472,6 +11510,8 @@ function createConversationalFlowAgentFromData(nodes, agentConfig) {
       onEnter(ctx) {
         resolveFirstNodeBeginMessage(ctx, node, nodes);
       },
+      // handle NO_RESPONSE_NEEDED
+      llmNode: Hold_conversation_NO_RESPONSE_NEEDED_requestHandler.llmNode,
       tools: [
         ...defineFlowForNonHandOffTools(agentConfig),
         ...defineFlowForHandOffTools(node, getNode, createNodeAgent)
@@ -11664,14 +11704,14 @@ async function getConversationalFlowConfig(agentId) {
 }
 
 // src/data-hooks/auto-egress-stop-egress.ts
-import { voice as voice5 } from "@livekit/agents";
+import { voice as voice4 } from "@livekit/agents";
 import { EgressClient } from "livekit-server-sdk";
 function registerAutoEgress_StopEgressManualy(ctx, session) {
   const roomName = ctx.job.room?.name;
   if (!roomName) throw new Error("Room name is missing from job");
   let stopEgressTask;
-  session.once(voice5.AgentSessionEventTypes.Close, (event) => {
-    if (event.reason === voice5.CloseReason.PARTICIPANT_DISCONNECTED) {
+  session.once(voice4.AgentSessionEventTypes.Close, (event) => {
+    if (event.reason === voice4.CloseReason.PARTICIPANT_DISCONNECTED) {
       stopEgressTask = stopRoomCompositeEgress(roomName);
     }
   });
@@ -11696,7 +11736,7 @@ async function stopRoomCompositeEgress(roomName) {
 }
 
 // src/data-hooks/tool-events.ts
-import { voice as voice6 } from "@livekit/agents";
+import { voice as voice5 } from "@livekit/agents";
 
 // ../app/agents/_components/main/agent-session-tertiary-server.ts
 var PER_SESSION_TEST_TYPE = {
@@ -11753,9 +11793,9 @@ function registerToolExecutionEvents(ctx, session) {
       })().catch((error) => console.error("Failed to publish tool execution event", error));
     }
   };
-  session.on(voice6.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
+  session.on(voice5.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
   ctx.addShutdownCallback(async () => {
-    session.off(voice6.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
+    session.off(voice5.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
   });
 }
 
@@ -11845,7 +11885,7 @@ function realtime_transcription_resolveDenoisingMode(config) {
 }
 
 // src/agent-config/call-settings/call-settings-detect-voicemail.ts
-import { voice as voice8 } from "@livekit/agents";
+import { voice as voice7 } from "@livekit/agents";
 function registerCallSettingsDetectVoicemail(ctx, session, { channel, config }) {
   const option = config.voicemail_option;
   if (!shouldDetectCallSettings(channel, config)) return;
@@ -11858,25 +11898,25 @@ function registerCallSettingsDetectVoicemail(ctx, session, { channel, config }) 
   let closing;
   function cleanup() {
     closed = true;
-    session.off(voice8.AgentSessionEventTypes.Close, cleanup);
+    session.off(voice7.AgentSessionEventTypes.Close, cleanup);
     return closing ??= (detector?.aclose() ?? Promise.resolve()).catch((error) => {
       console.warn("[Voicemail] Failed to close detection:", error);
     });
   }
   async function detect() {
     try {
-      detector = new voice8.AMD(session, { interruptOnMachine: false, waitUntilFinished: true, ...prompt ? { prompt } : {} });
-      session.once(voice8.AgentSessionEventTypes.Close, cleanup);
+      detector = new voice7.AMD(session, { interruptOnMachine: false, waitUntilFinished: true, ...prompt ? { prompt } : {} });
+      session.once(voice7.AgentSessionEventTypes.Close, cleanup);
       ctx.addShutdownCallback(cleanup);
       const predictionPromise = detector.execute();
       session.resumeReplyAuthorization();
       const prediction = await predictionPromise;
       if (closed) return;
-      if (prediction.category === voice8.AMDCategory.MACHINE_IVR) {
+      if (prediction.category === voice7.AMDCategory.MACHINE_IVR) {
         if (await resolveCallSettingsAndroidIosScreening(config, prediction.category, session, closed)) return;
         if (await resolveCallSettingsIvrDetection(config, prediction.category, session, closed)) return;
       }
-      if (!handlesVoicemail || prediction.category !== voice8.AMDCategory.MACHINE_VM) return;
+      if (!handlesVoicemail || prediction.category !== voice7.AMDCategory.MACHINE_VM) return;
       handlingVoicemail = true;
       session.input.setAudioEnabled(false);
       await session.interrupt({ force: true }).await;
@@ -11910,7 +11950,7 @@ function shouldDetectCallSettings(channel, config) {
   return channel === "voice" && Boolean(config.voicemail_option || config.ivr_option || config.call_screening_option);
 }
 async function resolveCallSettingsIvrDetection(config, category, session, closed) {
-  if (!config.ivr_option || category !== voice8.AMDCategory.MACHINE_IVR) return false;
+  if (!config.ivr_option || category !== voice7.AMDCategory.MACHINE_IVR) return false;
   session.input.setAudioEnabled(false);
   await session.interrupt({ force: true }).await;
   if (!closed) session.shutdown({ drain: false, reason: "ivr_reached" });
@@ -11918,7 +11958,7 @@ async function resolveCallSettingsIvrDetection(config, category, session, closed
 }
 async function resolveCallSettingsAndroidIosScreening(config, category, session, closed) {
   const option = config.call_screening_option;
-  if (!option || category !== voice8.AMDCategory.MACHINE_IVR) return false;
+  if (!option || category !== voice7.AMDCategory.MACHINE_IVR) return false;
   const identity = option.agent_identity.trim();
   const purpose = option.call_purpose.trim();
   const response = [identity && `Hi, this is ${identity}.`, purpose && `I'm calling to ${purpose}.`].filter(Boolean).join(" ");
@@ -11927,7 +11967,7 @@ async function resolveCallSettingsAndroidIosScreening(config, category, session,
 }
 
 // src/agent-config/call-settings/call-settings-user-dtmf.ts
-import { voice as voice9 } from "@livekit/agents";
+import { voice as voice8 } from "@livekit/agents";
 import { RoomEvent } from "@livekit/rtc-node";
 function resolveUserDtmfSettings({ channel, config }) {
   if (channel !== "voice" || !config.allow_user_dtmf) return null;
@@ -11941,7 +11981,7 @@ function registerCallSettingsUserDtmf(ctx, session, agent) {
   const settings = resolveUserDtmfSettings(agent);
   if (!settings) return;
   const { digitLimit, timeoutMs: timeoutMs2, terminationKey, allowInterruption } = settings;
-  const events = voice9.AgentSessionEventTypes;
+  const events = voice8.AgentSessionEventTypes;
   let buffer = "";
   let timer;
   let closed = false;
@@ -12003,12 +12043,12 @@ function registerCallSettingsUserDtmf(ctx, session, agent) {
 }
 
 // src/agent-config/call-settings/call-settings-end-call-on-silence.ts
-import { voice as voice10 } from "@livekit/agents";
+import { voice as voice9 } from "@livekit/agents";
 import { RoomEvent as RoomEvent2 } from "@livekit/rtc-node";
 function registerCallSettingsEndCallOnSilence(ctx, session, { channel, config }) {
   const timeoutMs2 = config.end_call_after_silence_ms;
   if (channel !== "voice" || typeof timeoutMs2 !== "number" || !Number.isFinite(config.end_call_after_silence_ms) || timeoutMs2 <= 0) return;
-  const events = voice10.AgentSessionEventTypes;
+  const events = voice9.AgentSessionEventTypes;
   let timer;
   let closed = false;
   function clearTimer() {
@@ -12152,7 +12192,7 @@ async function createRuntimeAgent(agentId, agentConfig) {
 }
 function createSession({ llm: llm3, stt, tts }, { channel, config }) {
   const isChat = channel === "chat";
-  return new voice11.AgentSession({
+  return new voice10.AgentSession({
     llm: llm3,
     ...isChat ? { vad: null, turnHandling: { turnDetection: null } } : {
       stt,
@@ -12189,7 +12229,7 @@ function registerSpeechSettingsReminders(ctx, session, { channel, config }) {
   const interval = config.reminder_trigger_ms ?? 1e4;
   const maxCount = Math.floor(config.reminder_max_count ?? 1);
   if (channel !== "voice" || interval <= 0 || maxCount <= 0) return;
-  const events = voice11.AgentSessionEventTypes;
+  const events = voice10.AgentSessionEventTypes;
   let count = 0;
   let hasSpoken = false;
   let closed = false;
@@ -12262,30 +12302,32 @@ async function resolveAmbientSound(ctx, session, agentConfig) {
     console.warn(`Background sound file missing: ${source}`);
     return;
   }
-  const backgroundAudio = new voice11.BackgroundAudioPlayer({ ambientSound: { source, volume: 0.3 } });
+  const backgroundAudio = new voice10.BackgroundAudioPlayer({ ambientSound: { source, volume: 0.3 } });
   ctx.addShutdownCallback(() => backgroundAudio.close());
-  session.once(voice11.AgentSessionEventTypes.Close, () => {
+  session.once(voice10.AgentSessionEventTypes.Close, () => {
     void backgroundAudio.close();
   });
   await backgroundAudio.start({ room: ctx.room, agentSession: session });
 }
 function resolveSpeechSettingsResponsiveness(config) {
-  const responsiveness = Math.max(0, Math.min(1, config.responsiveness ?? 0.84));
-  const boundedResponsiveness = Math.max(0.2, Math.min(0.8, responsiveness));
+  const responsiveness = Math.max(0.2, Math.min(1, config.responsiveness ?? 0.84));
+  const minDelay = Math.round(1500 - responsiveness * 1400);
   return {
     mode: config.enable_dynamic_responsiveness ? "dynamic" : "fixed",
-    // Limit response delays to 380–1220 ms to avoid overly eager or patient extremes.
-    minDelay: Math.round(1500 - boundedResponsiveness * 1400)
+    minDelay,
+    maxDelay: minDelay + 300
   };
 }
 function resolveSpeechSettingsInterruptionSensitivity(config) {
-  const sensitivity = Math.max(0, Math.min(1, config.interruption_sensitivity ?? 0.9));
+  const sensitivity = config.interruption_sensitivity ?? 0.9;
+  const boundedSensitivity = Math.max(0.2, Math.min(0.8, sensitivity));
   return {
     enabled: sensitivity > 0,
     mode: "adaptive",
     // Custom slider mapping; adaptive detection also controls interruption timing.
-    minDuration: Math.round(1e3 * (1 - sensitivity)),
-    minWords: Math.ceil(3 * (1 - sensitivity))
+    // Keep the thresholds within 200–800 ms and 1–3 words.
+    minDuration: Math.round(1e3 * (1 - boundedSensitivity)),
+    minWords: Math.ceil(3 * (1 - boundedSensitivity))
   };
 }
 export {

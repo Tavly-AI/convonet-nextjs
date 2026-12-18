@@ -6,13 +6,21 @@ export type LlmModel = (typeof LLM_MODELS)[number][0]
 export type LlmProvider = "gpt" | "claude" | "gemini"
 
 export const LLM_MODELS = [
+    ["gpt-6-luna", "GPT 6 Luna", CHATGPT_SVG, "$0.0004/min", true],
+    ["gpt-6.2-sol", "GPT 6.2 Sol", CHATGPT_SVG, "$0.0077/min", true],
+    ["gpt-6.3-astra", "GPT 6.3 Astra", CHATGPT_SVG, "$0.0310/min", true],
     ["gpt-5.6-terra", "GPT 5.6 Terra", CHATGPT_SVG, "$0.0081/min", true],
-    ["gpt-5.5", "GPT 5.5", CHATGPT_SVG, "$0.0379/min", true],
-    ["gpt-5.4", "GPT 5.4", CHATGPT_SVG, "$0.0189/min", true],
+    ["gpt-5.5", "GPT 5.5", CHATGPT_SVG, "$0.0203/min", true],
+    ["gpt-5.4", "GPT 5.4", CHATGPT_SVG, "$0.0101/min", true],
     ["gpt-4.1", "GPT 4.1", CHATGPT_SVG, "$0.0074/min", true],
 
     ["claude-5-sonnet", "Claude 5 Sonnet", CLAUDE_SVG, "$0.0300/min", true],
 
+    ["gpt-6.2-astra", "GPT 6.2 Astra", CHATGPT_SVG, "$0.0310/min"],
+    ["gpt-6.1-sol", "GPT 6.1 Sol", CHATGPT_SVG, "$0.0077/min"],
+    ["gpt-6.1-terra", "GPT 6.1 Terra", CHATGPT_SVG, "$0.0039/min"],
+    ["gpt-6-sol", "GPT 6 Sol", CHATGPT_SVG, "$0.0077/min"],
+    ["gpt-5.6-sol", "GPT 5.6 Sol", CHATGPT_SVG, "$0.0155/min"],
     ["gpt-5.2", "GPT 5.2", CHATGPT_SVG, "$0.0077/min"],
     ["gpt-5.1", "GPT 5.1", CHATGPT_SVG, "$0.0065/min"],
     ["gpt-5", "GPT 5", CHATGPT_SVG, "$0.0055/min"],

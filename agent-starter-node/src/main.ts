@@ -235,27 +235,31 @@ async function resolveAmbientSound(ctx: Parameters<Parameters<typeof defineAgent
 
 // https://docs.livekit.io/reference/agents/turn-handling-options/#dynamic-endpointing
 function resolveSpeechSettingsResponsiveness(config: RuntimeAgentConfig["config"]): Partial<voice.EndpointingOptions> {
-  const responsiveness = Math.max(0, Math.min(1, config.responsiveness ?? 0.84));
+  const responsiveness = Math.max(0.2, Math.min(1, config.responsiveness ?? 0.84));
 
-  // added custom-boundaries so user cannot select extreme values i guess ?
-  const boundedResponsiveness = Math.max(0.2, Math.min(0.8, responsiveness));
+  // Bound the minimum endpointing delay to 100–1220 ms.
+  const minDelay = Math.round(1500 - responsiveness * 1400);
 
   return {
     mode: config.enable_dynamic_responsiveness ? 'dynamic' : 'fixed',
-    // Limit response delays to 380–1220 ms to avoid overly eager or patient extremes.
-    minDelay: Math.round(1500 - boundedResponsiveness * 1400),
+    minDelay,
+    maxDelay: minDelay + 300,
   };
 }
 
 // https://docs.livekit.io/reference/agents/turn-handling-options/#interruptionoptions
 function resolveSpeechSettingsInterruptionSensitivity(config: RuntimeAgentConfig["config"]) {
-  const sensitivity = Math.max(0, Math.min(1, config.interruption_sensitivity ?? 0.9));
+  const sensitivity = config.interruption_sensitivity ?? 0.9;
+
+  // added custom-boundaries so user cannot select extreme values i guess ?
+  const boundedSensitivity = Math.max(0.2, Math.min(0.8, sensitivity));
 
   return {
     enabled: sensitivity > 0,
     mode: 'adaptive' as const,
     // Custom slider mapping; adaptive detection also controls interruption timing.
-    minDuration: Math.round(1000 * (1 - sensitivity)),
-    minWords: Math.ceil(3 * (1 - sensitivity)),
+    // Keep the thresholds within 200–800 ms and 1–3 words.
+    minDuration: Math.round(1000 * (1 - boundedSensitivity)),
+    minWords: Math.ceil(3 * (1 - boundedSensitivity)),
   };
 }
