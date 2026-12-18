@@ -1,4 +1,4 @@
-import { dedent } from '@livekit/agents';
+import { Agent, dedent, type llm, type voice } from '@livekit/agents';
 import { createMcpToolsets } from '../agent-config/mcp-settings/mcp-tools.ts';
 import { createAgentSwapTools } from '../agent-config/general-tools/agent-swap.ts';
 import { createBookAppointmentTool } from '../agent-config/general-tools/book-appointment.ts';
@@ -82,4 +82,49 @@ export function getHandbookInstructions(agentConfig: RuntimeAgentConfig): string
   if (!enabledGuidelines.length) return '';
 
   return `AGENT HANDBOOK:\nApply these conversation guidelines while following the agent's task instructions and required flow transitions.\n${enabledGuidelines.join('\n')}`;
+}
+
+export class Hold_conversation_NO_RESPONSE_NEEDED_requestHandler {
+  static async *llmNode(ctx: voice.AgentContext, chatCtx: llm.ChatContext, toolCtx: llm.ToolContext, modelSettings: voice.ModelSettings,): AsyncGenerator<llm.ChatChunk | string> {
+
+    const stream = await Agent.default.llmNode(ctx.agent, chatCtx, toolCtx, modelSettings);
+    if (!stream) return;
+
+    const markers = ['NO_RESPONSE_NEEDED', 'NO_RESPONSE_NEED'];
+    const buffered: (llm.ChatChunk | string)[] = [];
+    let openingText = '';
+    let passthrough = false;
+
+    for await (const chunk of stream) {
+      if (passthrough) {
+        yield chunk;
+        continue;
+      }
+
+      buffered.push(chunk);
+      openingText += typeof chunk === 'string' ? chunk : chunk.delta?.content ?? '';
+      const text = openingText.trimStart();
+      if (markers.some((marker) => marker.startsWith(text) || marker === text.trimEnd())) continue;
+
+      yield* buffered;
+      buffered.length = 0;
+      passthrough = true;
+    }
+
+    if (!markers.includes(openingText.trim())) {
+      yield* buffered;
+      return;
+    }
+
+    for (const chunk of buffered) {
+      if (typeof chunk === 'string') continue;
+      if (!chunk.delta) {
+        yield chunk;
+        continue;
+      }
+
+      const { content: _content, ...delta } = chunk.delta;
+      yield { ...chunk, delta };
+    }
+  }
 }

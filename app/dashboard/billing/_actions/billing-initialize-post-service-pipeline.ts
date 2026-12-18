@@ -63,7 +63,7 @@ export async function billingInitializePostServiceBillingPipeline(input: Billing
 
 function calculateTTSCost(minutes: number, body: BillingGlobalTypes["PostServiceInput"]["body"]) {
     const usage = body.report.usage?.find(u => u.type === "tts_usage")
-    const model = String(usage?.model ?? "") as keyof typeof BILLING_GLOBAL_CONFIG_VALUES.tts
+    const model = String(usage?.model ?? "").replace(/^.*\//, "") as keyof typeof BILLING_GLOBAL_CONFIG_VALUES.tts // added replace(/,"") to resolve inference-models
     const unit_price = BILLING_GLOBAL_CONFIG_VALUES.tts[model] ?? 0
 
     return { billing_ttsCost: minutes * unit_price, billing_ttsUnitPrice: unit_price }

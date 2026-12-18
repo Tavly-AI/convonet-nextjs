@@ -1,5 +1,5 @@
-import { Agent, dedent, voice } from '@livekit/agents';
-import { createAllAgentToolsAvailable, getHandbookInstructions, getTimezonLanguageInstructions } from '../sharable-code/agent-helpers.ts';
+import { Agent, dedent } from '@livekit/agents';
+import { createAllAgentToolsAvailable, getHandbookInstructions, getTimezonLanguageInstructions, Hold_conversation_NO_RESPONSE_NEEDED_requestHandler } from '../sharable-code/agent-helpers.ts';
 import type { RuntimeAgentConfig } from '../ingestion/get-agent-config.ts';
 import { resolveSinglePromptBeginMessage } from './helper-functions.ts';
 import { getSafetyGuardrailInstructions } from '../agent-config/security-fallback-settings/security-fallback-saftey-guardrails.ts';
@@ -14,6 +14,8 @@ export function createSinglePromptAgentFromData(agentConfig: RuntimeAgentConfig)
         `,
 
         onEnter(ctx) { resolveSinglePromptBeginMessage(ctx, agentConfig); },
+        // handle NO_RESPONSE_NEEDED
+        llmNode: Hold_conversation_NO_RESPONSE_NEEDED_requestHandler.llmNode,
 
         tools: createAllAgentToolsAvailable(agentConfig),
     });

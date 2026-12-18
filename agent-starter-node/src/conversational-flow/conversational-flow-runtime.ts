@@ -2,7 +2,7 @@ import { Agent, handoff, tool, type voice } from "@livekit/agents"
 
 import type { CF } from "../../../app/agents-conversational-flow/_types/global-cf-types.ts"
 import type { RuntimeAgentConfig } from "../ingestion/get-agent-config.ts"
-import { createAllAgentToolsAvailable, getHandbookInstructions } from "../sharable-code/agent-helpers.ts"
+import { createAllAgentToolsAvailable, getHandbookInstructions, Hold_conversation_NO_RESPONSE_NEEDED_requestHandler } from "../sharable-code/agent-helpers.ts"
 import { getSafetyGuardrailInstructions } from "../agent-config/security-fallback-settings/security-fallback-saftey-guardrails.ts"
 
 type FlowNode = CF["Node"]["data"]
@@ -34,6 +34,9 @@ export function createConversationalFlowAgentFromData(nodes: FlowNode[], agentCo
             `,
 
             onEnter(ctx) { resolveFirstNodeBeginMessage(ctx, node, nodes) },
+
+            // handle NO_RESPONSE_NEEDED
+            llmNode: Hold_conversation_NO_RESPONSE_NEEDED_requestHandler.llmNode,
 
             tools: [
                 ...defineFlowForNonHandOffTools(agentConfig),
