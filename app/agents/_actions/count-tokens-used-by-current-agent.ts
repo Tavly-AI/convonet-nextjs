@@ -3,7 +3,7 @@
 import OpenAI from "openai"
 import Anthropic from "@anthropic-ai/sdk"
 import { GoogleGenAI } from "@google/genai"
-import { LLM_MODELS, type LlmModel } from "@/app/agents/_components/main/agent-session-model-server"
+import { agent_session_model_get_llm_provider, LLM_MODELS, type LlmModel } from "@/app/agents/_components/main/agent-session-model-server"
 
 const openai = new OpenAI()
 const anthropic = new Anthropic()
@@ -18,17 +18,17 @@ export async function countTokensUsedByCurrentAgent(model: LlmModel, sections: R
             throw new Error(`Unsupported model: ${model}`)
         }
 
-        if (model.startsWith("claude")) {
+        if (agent_session_model_get_llm_provider(model) === "claude") {
             const result = await anthropic.messages.countTokens({ model, messages: [{ role: "user", content: text }] })
             return result.input_tokens
         }
 
-        if (model.startsWith("gemini")) {
+        if (agent_session_model_get_llm_provider(model) === "gemini") {
             const result = await google.models.countTokens({ model, contents: text })
             return result.totalTokens ?? 0
         }
 
-        if (model.startsWith("gpt")) {
+        if (agent_session_model_get_llm_provider(model) === "gpt") {
             const result = await openai.responses.inputTokens.count({ model, input: text })
             return result.input_tokens
         }

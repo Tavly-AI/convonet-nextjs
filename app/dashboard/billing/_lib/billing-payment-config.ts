@@ -97,6 +97,7 @@ export const BILLING_GLOBAL_CONFIG_VALUES = {
         "claude-4.6-sonnet": 0.03,
         "claude-4.5-sonnet": 0.03,
         "claude-4.5-haiku": 0.007,
+        "gemma-4-31b-it": 0.003, // Use the comparable Gemini 3.5 Flash Lite chat rate.
         "gemini-3.5-flash": 0.015,
         "gpt-5.6-luna": 0.002,
         "gpt-5.4-mini": 0.0075,

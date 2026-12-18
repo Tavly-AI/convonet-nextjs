@@ -7,7 +7,7 @@ import * as sarvam from "@livekit/agents-plugin-sarvam";
 
 import { VOICES_UPDATED, type Voice } from "../../../app/agents/_data/voices-updated.ts";
 import type { RuntimeAgentConfig } from "./get-agent-config.ts";
-import type { LlmProvider } from "../../../app/agents/_components/main/agent-session-model.tsx";
+import { agent_session_model_get_llm_provider, type LlmProvider } from "../../../app/agents/_components/main/agent-session-model-server.tsx";
 import type { BILLING_GLOBAL_CONFIG_VALUES } from "../../../app/dashboard/billing/_lib/billing-payment-config.ts";
 import { realtime_transcription_resolveBoostedKeywords } from "../agent-config/realtime-transcription-settings/realtime-transcription-boosted-keywords.ts";
 import { realtime_transcription_resolveTranscriptionMode } from "../agent-config/realtime-transcription-settings/realtime-transcription-transcription-mode.ts";
@@ -22,6 +22,7 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
     // ============================================================
 
     const model = agentConfig.llmConfig.model.trim() || "gpt-4.1";
+
     const temperature = agentConfig.llmConfig.model_temperature ?? 0.2;
 
     // Keep the runtime temperature between 0.2 and 0.8, even at the slider extremes.
@@ -29,17 +30,11 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
 
     let llm;
 
-    if (model.startsWith("gpt-")) {
-        llm = new inference.LLM({
-            model: `openai/${model}`,
-            modelOptions: {
-                max_completion_tokens: 512,
-                ...(model.startsWith("gpt-4.1") ? { temperature: boundedTemprature } : {}), // not all gpt-models supports temperature
-            },
-        });
-    } else if (model.startsWith("claude-")) {
+    if (agent_session_model_get_llm_provider(model) === "gpt") {
+        llm = new inference.LLM({ model: `openai/${model}`, modelOptions: { max_completion_tokens: 512 }, });
+    } else if (agent_session_model_get_llm_provider(model) === "claude") {
         llm = new anthropic.LLM({ model, temperature: boundedTemprature });
-    } else if (model.startsWith("gemini-")) {
+    } else if (agent_session_model_get_llm_provider(model) === "gemini") {
         llm = new inference.LLM({ model: `google/${model}` });
     } else {
         llm = openai.LLM.withGroq({ model: "openai/gpt-oss-120b", temperature: boundedTemprature });

@@ -40,8 +40,16 @@ export const LLM_MODELS = [
 
     // ["gemini-3.6-flash", "Gemini 3.6 Flash", GEMINI_SVG, "$0.0065/min"], // not-available-as-livekit-inference
     // ["gemini-3.0-flash", "Gemini 3.0 Flash", GEMINI_SVG, "$0.0040/min"], // not-available-as-livekit-inference
+    ["gemma-4-31b-it", "Gemma 4 31B", GEMINI_SVG, "$0.0014/min"],
     ["gemini-3.5-flash", "Gemini 3.5 Flash", GEMINI_SVG, "$0.0061/min"],
     ["gemini-3.1-flash-lite", "Gemini 3.1 Flash Lite", GEMINI_SVG, "$0.0010/min"],
     ["gemini-3.5-flash-lite", "Gemini 3.5 Flash Lite", GEMINI_SVG, "$0.0013/min"],
 ] as const
 
+
+export function agent_session_model_get_llm_provider(model: string): LlmProvider | undefined {
+    if (model.startsWith("gpt-")) return "gpt"
+    if (model.startsWith("claude-")) return "claude"
+    if (model.startsWith("gemini-") || model.startsWith("gemma-")) return "gemini"
+    return undefined
+}
