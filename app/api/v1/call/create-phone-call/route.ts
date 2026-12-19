@@ -2,7 +2,7 @@ import { z } from "zod"
 import { startOutboundTestCall } from "@/app/dashboard/phone-numbers/_lib/outbound-call-actions"
 import { INTERNATION_PHONE_NUMBER_SCHEMA } from "@/lib/constants"
 
-export const maxDuration = 360
+export const maxDuration = 300
 
 const schema = z.object({
   phoneNumberId: z.string().trim().min(1),
