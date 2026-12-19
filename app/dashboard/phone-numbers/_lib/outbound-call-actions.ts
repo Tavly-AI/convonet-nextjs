@@ -19,15 +19,24 @@ const startOutboundTestCallSchema = z.object({
   destinationNumber: INTERNATION_PHONE_NUMBER_SCHEMA,
 })
 
-export async function startOutboundTestCall(input: { phoneNumberId: string; destinationNumber: string, workspaceId?: string, batchCallId?: string, session_agent_job_metadata_dynamicVariables_from_batch_call?: Session_agent_JobMetadata["session_dynamic_variables"] }) {
+export async function startOutboundTestCall(input: { phoneNumberId: string; destinationNumber: string, workspaceId?: string, privateApiKey?: string, batchCallId?: string, session_agent_job_metadata_dynamicVariables_from_batch_call?: Session_agent_JobMetadata["session_dynamic_variables"] }) {
 
   const parsed = startOutboundTestCallSchema.parse(input)
-  const workspaceId = input.workspaceId ?? await getCurrentWorkspaceId()
+
+  const workspaceKey = input.privateApiKey === undefined ? null : await prisma.apiKey.findUnique({
+    where: { key: input.privateApiKey, type: "PRIVATE" },
+    select: { workspaceId: true },
+  })
+  if (input.privateApiKey !== undefined && !workspaceKey) return { error: "A private API key is required.", status: 401 } as const
+
+  const workspaceId = workspaceKey?.workspaceId ?? input.workspaceId ?? await getCurrentWorkspaceId()
 
   const phoneNumber = await prisma.phoneNumber.findFirst({
     where: {
-      id: parsed.phoneNumberId,
       workspaceId,
+      ...(workspaceKey && parsed.phoneNumberId.startsWith("+")
+        ? { phoneNumber: parsed.phoneNumberId }
+        : { id: parsed.phoneNumberId }),
     },
     select: {
       phoneNumber: true,
@@ -46,6 +55,7 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
   })
 
   if (!phoneNumber) {
+    if (workspaceKey) return { error: "No phone number with that ID exists in this workspace.", status: 404 } as const
     throw new Error("Phone number not found.")
   }
 
@@ -105,7 +115,7 @@ export async function startOutboundTestCall(input: { phoneNumberId: string; dest
   const livekit = new LiveKitAPI({ host, apiKey, secret })
   const session_jobMetadata: Session_agent_JobMetadata = {
     agentId: agent.id,
-    session_dynamic_variables: input.batchCallId ? input.session_agent_job_metadata_dynamicVariables_from_batch_call : await Session_agent_JobMetadata_DynamicVariables(),
+    session_dynamic_variables: input.batchCallId ? input.session_agent_job_metadata_dynamicVariables_from_batch_call : workspaceKey ? {} : await Session_agent_JobMetadata_DynamicVariables(),
   }
 
 
