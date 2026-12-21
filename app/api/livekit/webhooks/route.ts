@@ -115,8 +115,8 @@ function deriveDisconnectReason(event: WebhookEvent): NonNullable<CallRecordData
     if (event.event !== "participant_left" || !event.participant) return null
 
     switch (event.participant.disconnectReason) {
-        case DisconnectReason.CLIENT_INITIATED:
-            return event.participant.kind === ParticipantInfo_Kind.AGENT ? "agent_hangup" : "user_hangup"
+        // case DisconnectReason.CLIENT_INITIATED:
+        //     return event.participant.kind === ParticipantInfo_Kind.AGENT ? "agent_hangup" : "user_hangup"
         case DisconnectReason.USER_UNAVAILABLE:
             return "dial_no_answer"
         case DisconnectReason.USER_REJECTED:
@@ -129,17 +129,17 @@ function deriveDisconnectReason(event: WebhookEvent): NonNullable<CallRecordData
             return "registered_call_timeout"
         case DisconnectReason.MEDIA_FAILURE:
             return "error_no_audio_received"
-        case DisconnectReason.AGENT_ERROR:
-            return "error_retell"
-        case DisconnectReason.PARTICIPANT_REMOVED:
-        case DisconnectReason.ROOM_DELETED:
-            return "manual_stopped"
-        case DisconnectReason.ROOM_CLOSED:
-            return event.participant.kind === ParticipantInfo_Kind.AGENT ? null : "user_hangup"
+        // case DisconnectReason.AGENT_ERROR:
+        //     return "error_retell"
+        // case DisconnectReason.PARTICIPANT_REMOVED:
+        // case DisconnectReason.ROOM_DELETED:
+        //     return "manual_stopped"
+        // case DisconnectReason.ROOM_CLOSED:
+        //     return event.participant.kind === ParticipantInfo_Kind.AGENT ? null : "user_hangup"
         case DisconnectReason.MIGRATION:
             return null
         default:
-            return "error_unknown"
+            return null
     }
 }
 

@@ -1,4 +1,4 @@
-import { ServerOptions, cli, defineAgent, inference, voice, type JobContext } from '@livekit/agents';
+import { ServerOptions, cli, defineAgent, inference, voice, type JobContext, type SessionReport } from '@livekit/agents';
 import dotenv from 'dotenv';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,7 @@ import { getAgentConfig, getAgentIdFromJob, type RuntimeAgentConfig } from './in
 import { getConversationalFlowConfig } from './ingestion/get-conversational-flow-config.ts';
 import { createVoiceStack, type VoiceStack } from './ingestion/configure-voice-stack.ts';
 import { registerAutoEgress_StopEgressManualy } from './data-hooks/auto-egress-stop-egress.ts';
-import { registerSessionDataHooks } from './data-hooks/main.ts';
+import { registerSessionCloseAndErrorEvents, registerSessionDataHooks } from './data-hooks/main.ts';
 import { registerToolExecutionEvents } from './data-hooks/tool-events.ts';
 import { resolveSpeechSettingsPronunciation } from './agent-config/speech-settings/speech-settings-pronounciation.ts';
 import { realtime_transcription_resolveDenoisingMode } from './agent-config/realtime-transcription-settings/realtime-transcription-denoising-mode.ts';
@@ -43,6 +43,7 @@ export default defineAgent({
     const agent = await createRuntimeAgent(agentId, agentConfig)
 
     const session = createSession({ llm, stt, tts }, agentConfig);
+    const close_and_error_events = registerSessionCloseAndErrorEvents(ctx, session);
     if (agentConfig.channel === 'voice') registerAutoEgress_StopEgressManualy(ctx, session);
 
     registerToolExecutionEvents(ctx, session);
@@ -55,7 +56,7 @@ export default defineAgent({
     await ctx.connect();
     void webhook_global_level_webhooks_call_started_action(ctx, agentId, agentConfig);
     void webhook_global_level_webhooks_chat_started_action(ctx, agentId, agentConfig);
-    registerSessionDataHooks({ ctx, session, agentConfig });
+    registerSessionDataHooks({ ctx, session, agentConfig, closeEvents: close_and_error_events });
     await resolveAmbientSound(ctx, session, agentConfig);
   },
 });
@@ -87,13 +88,13 @@ function createSession({ llm, stt, tts }: VoiceStack, { channel, config }: Runti
 
   return new voice.AgentSession({
     llm,
+    connOptions: { ttsConnOptions: { maxRetry: 0 } },
     ...(isChat
       ? { vad: null, turnHandling: { turnDetection: null } }
       : {
         stt, tts, expressive: false,
         ttsTextTransforms: resolveSpeechSettingsPronunciation(tts, config.pronunciation_dictionary),
-        userAwayTimeout: (config.reminder_trigger_ms ?? 10000) > 0 && (config.reminder_max_count ?? 1) > 0
-          ? (config.reminder_trigger_ms ?? 10000) / 1000 : null,
+        userAwayTimeout: (config.reminder_trigger_ms ?? 10000) > 0 && (config.reminder_max_count ?? 1) > 0 ? (config.reminder_trigger_ms ?? 10000) / 1000 : null,
         turnHandling: {
           turnDetection: new inference.TurnDetector(),
           endpointing: resolveSpeechSettingsResponsiveness(config),

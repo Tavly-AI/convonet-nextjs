@@ -1,6 +1,6 @@
 import type { JobContext, SessionReport } from '@livekit/agents';
 import { voice } from '@livekit/agents';
-import type { CallRecordDatabaseData } from '../../../app/api/livekit/sessionReport/types.ts';
+import type { CallRecordDatabaseData, CallRecordDisconnectionReason } from '../../../app/api/livekit/sessionReport/types.ts';
 import type { RuntimeAgentConfig } from "../ingestion/get-agent-config";
 import {
     webhook_global_level_webhooks_analyzed_action,
@@ -13,20 +13,16 @@ type SessionDataHooksOptions = {
     ctx: JobContext;
     session: voice.AgentSession;
     agentConfig: RuntimeAgentConfig;
+    closeEvents?: SessionReport['events']
 };
 
-export function registerSessionDataHooks({ ctx, session, agentConfig }: SessionDataHooksOptions) {
+export function registerSessionDataHooks({ ctx, session, agentConfig, closeEvents = [], }: SessionDataHooksOptions) {
 
     // get values before shutdown-init
     const callType = deriveCallType(ctx);
     const { fromNumber, toNumber } = derivePhoneNumbers(ctx, callType);
 
     webhook_global_level_webhooks_transcript_updated_client({ ctx, session, agentConfig }, callType);
-
-    // add manual disconnect-reason from agent-code to events[] in sessionReport
-    const closeEvents: SessionReport['events'] = [];
-    session.on(voice.AgentSessionEventTypes.Close, (event) => { closeEvents.push(event); });
-
 
     // https://docs.livekit.io/deploy/observability/data/#session-reports
     ctx.addShutdownCallback(async () => {
@@ -110,5 +106,67 @@ function webhook_global_level_webhooks_transcript_updated_client({ ctx, session,
         });
 
         void webhook_global_level_webhooks_transcript_updated_action(report, agentConfig, callType, 'ongoing',);
+    });
+}
+
+
+// ==============================================================
+// ================ HANDLE CLOSE AND ERROR EVENTS ===============
+// ==============================================================
+
+
+export function registerSessionCloseAndErrorEvents(ctx: JobContext, session: voice.AgentSession,): SessionReport['events'] {
+
+    // add manual disconnect-reason from agent-code to events[] in sessionReport
+    const closeEvents: SessionReport['events'] = [];
+
+    registerSessionCloseEvents(session, closeEvents);
+    registerSessionErrorEvents(ctx, session, closeEvents);
+    return closeEvents;
+}
+
+function registerSessionCloseEvents(session: voice.AgentSession, closeEvents: SessionReport['events'],) {
+
+    const close = {
+        sdk_reasons: [
+            'error',
+            'job_shutdown',
+            'participant_disconnected',
+            'user_initiated',
+        ],
+        custom_reasons_used_by_your_app: [
+            'inactivity',
+            'voicemail_reached',
+            'ivr_reached',
+        ],
+        error: null,
+    } as const satisfies {
+        sdk_reasons: readonly `${voice.CloseReason}`[];
+        custom_reasons_used_by_your_app: readonly CallRecordDisconnectionReason[];
+        error: voice.CloseEvent['error'];
+    };
+
+    session.once(voice.AgentSessionEventTypes.Close, event => { closeEvents.push(event); });
+}
+
+function registerSessionErrorEvents(ctx: JobContext, session: voice.AgentSession, closeEvents: SessionReport['events'],) {
+
+    const error = {
+        types: [
+            'tts_error',
+            'llm_error',
+            'stt_error',
+            'realtime_model_error',
+            'interruption_detection_error',
+        ],
+        recoverable: [true, false],
+    } as const satisfies {
+        types: readonly voice.ErrorEvent['error']['type'][];
+        recoverable: readonly voice.ErrorEvent['error']['recoverable'][];
+    };
+
+    session.once(voice.AgentSessionEventTypes.Error, event => {
+        closeEvents.push(event);
+        void ctx.deleteRoom().finally(() => ctx.shutdown(event.error.type));
     });
 }

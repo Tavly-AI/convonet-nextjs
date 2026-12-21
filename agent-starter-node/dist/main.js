@@ -427,14 +427,10 @@ function deriveTranscript(chatHistory) {
 
 // src/data-hooks/main.ts
 import { voice } from "@livekit/agents";
-function registerSessionDataHooks({ ctx, session, agentConfig }) {
+function registerSessionDataHooks({ ctx, session, agentConfig, closeEvents = [] }) {
   const callType = deriveCallType(ctx);
   const { fromNumber, toNumber } = derivePhoneNumbers(ctx, callType);
   webhook_global_level_webhooks_transcript_updated_client({ ctx, session, agentConfig }, callType);
-  const closeEvents = [];
-  session.on(voice.AgentSessionEventTypes.Close, (event) => {
-    closeEvents.push(event);
-  });
   ctx.addShutdownCallback(async () => {
     try {
       const report = ctx.makeSessionReport(session);
@@ -504,6 +500,47 @@ function webhook_global_level_webhooks_transcript_updated_client({ ctx, session,
       timestamp: createdAt
     });
     void webhook_global_level_webhooks_transcript_updated_action(report, agentConfig, callType, "ongoing");
+  });
+}
+function registerSessionCloseAndErrorEvents(ctx, session) {
+  const closeEvents = [];
+  registerSessionCloseEvents(session, closeEvents);
+  registerSessionErrorEvents(ctx, session, closeEvents);
+  return closeEvents;
+}
+function registerSessionCloseEvents(session, closeEvents) {
+  const close = {
+    sdk_reasons: [
+      "error",
+      "job_shutdown",
+      "participant_disconnected",
+      "user_initiated"
+    ],
+    custom_reasons_used_by_your_app: [
+      "inactivity",
+      "voicemail_reached",
+      "ivr_reached"
+    ],
+    error: null
+  };
+  session.once(voice.AgentSessionEventTypes.Close, (event) => {
+    closeEvents.push(event);
+  });
+}
+function registerSessionErrorEvents(ctx, session, closeEvents) {
+  const error = {
+    types: [
+      "tts_error",
+      "llm_error",
+      "stt_error",
+      "realtime_model_error",
+      "interruption_detection_error"
+    ],
+    recoverable: [true, false]
+  };
+  session.once(voice.AgentSessionEventTypes.Error, (event) => {
+    closeEvents.push(event);
+    void ctx.deleteRoom().finally(() => ctx.shutdown(event.error.type));
   });
 }
 
@@ -1305,7 +1342,7 @@ function createRetrieveKnowledgeBaseFunctionTools(agentConfig) {
 }
 
 // src/ingestion/configure-voice-stack.ts
-import { inference } from "@livekit/agents";
+import { inference, llm as livekitLlm, tts as livekitTts } from "@livekit/agents";
 import * as openai from "@livekit/agents-plugin-openai";
 import * as anthropic from "@livekit/agents-plugin-anthropic";
 import * as elevenlabs from "@livekit/agents-plugin-elevenlabs";
@@ -11461,11 +11498,14 @@ async function createVoiceStack(agentId, agentConfig) {
     llm3 = openai.LLM.withGroq({ model: "openai/gpt-oss-120b", temperature: boundedTemprature });
   }
   llm3.prewarm();
+  const llmFallbackAdapter = new livekitLlm.FallbackAdapter({ llms: [llm3, new inference.LLM({ model: "google/gemini-3.1-flash-lite" })], maxRetryPerLLM: 0 });
+  const sttFallback = [{ model: "assemblyai/universal-3-5-pro" }];
   const languages = getProviderLanguages(agentConfig.config.language);
   const sttModel = "nova-3";
   const stt = new inference.STT({
     model: `deepgram/${sttModel}`,
     language: languages.deepgram,
+    fallback: sttFallback,
     modelOptions: {
       punctuate: true,
       smart_format: true,
@@ -11500,9 +11540,8 @@ async function createVoiceStack(agentId, agentConfig) {
       language: languages.elevenlabs,
       enableSsmlParsing: Boolean(agentConfig.config.pronunciation_dictionary?.length),
       voiceSettings: {
-        stability: 0.5,
-        similarity_boost: 0.75,
-        speed: agentConfig.config.voice_speed ?? 1
+        ...resolve_elevenlabs_temperature(agentConfig.config.voice_temperature),
+        speed: resolve_elevenlabs_speed(agentConfig.config.voice_speed)
       }
     });
   } else if (voice_updated?.provider === "inworld") {
@@ -11520,6 +11559,8 @@ async function createVoiceStack(agentId, agentConfig) {
       sampleRate: 22050
     });
   }
+  const cartesiaFallbackTts = new inference.TTS({ model: "cartesia/sonic-3.5", voice: "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4", language: languages.cartesia });
+  const ttsFallbackAdapter = new livekitTts.FallbackAdapter({ ttsInstances: [tts, cartesiaFallbackTts], maxRetryPerTTS: 0 });
   return { llm: llm3, stt, tts };
 }
 function getProviderLanguages(language) {
@@ -11556,6 +11597,19 @@ async function solveCustomVoice(agentId, voiceId) {
 }
 function formatModelId(model) {
   return model.trim().replace(/\s+/g, "-");
+}
+function resolve_elevenlabs_temperature(voiceTemperature = 1) {
+  const boundedVoiceTemperature = Number.isFinite(voiceTemperature) ? Math.max(0.05, Math.min(2, voiceTemperature)) : 1;
+  const temperatureOffset = boundedVoiceTemperature - 1;
+  return {
+    // Minimum stability is 0.5. Maximum stability is 0.975.
+    stability: Math.max(0.5, 0.5 - temperatureOffset * 0.5),
+    // Minimum similarity boost is 0.5. Maximum similarity boost is 0.9875.
+    similarity_boost: 0.75 - temperatureOffset * 0.25
+  };
+}
+function resolve_elevenlabs_speed(voiceSpeed = 1) {
+  return Number.isFinite(voiceSpeed) ? Math.max(0.7, Math.min(1.2, voiceSpeed)) : 1;
 }
 
 // src/sharable-code/agent-helpers.ts
@@ -12418,6 +12472,7 @@ var main_default = defineAgent({
     const { llm: llm3, stt, tts } = await createVoiceStack(agentId, agentConfig);
     const agent = await createRuntimeAgent(agentId, agentConfig);
     const session = createSession({ llm: llm3, stt, tts }, agentConfig);
+    const close_and_error_events = registerSessionCloseAndErrorEvents(ctx, session);
     if (agentConfig.channel === "voice") registerAutoEgress_StopEgressManualy(ctx, session);
     registerToolExecutionEvents(ctx, session);
     registerSpeechSettingsReminders(ctx, session, agentConfig);
@@ -12428,7 +12483,7 @@ var main_default = defineAgent({
     await ctx.connect();
     void webhook_global_level_webhooks_call_started_action(ctx, agentId, agentConfig);
     void webhook_global_level_webhooks_chat_started_action(ctx, agentId, agentConfig);
-    registerSessionDataHooks({ ctx, session, agentConfig });
+    registerSessionDataHooks({ ctx, session, agentConfig, closeEvents: close_and_error_events });
     await resolveAmbientSound(ctx, session, agentConfig);
   }
 });
@@ -12451,6 +12506,7 @@ function createSession({ llm: llm3, stt, tts }, { channel, config }) {
   const isChat = channel === "chat";
   return new voice10.AgentSession({
     llm: llm3,
+    connOptions: { ttsConnOptions: { maxRetry: 0 } },
     ...isChat ? { vad: null, turnHandling: { turnDetection: null } } : {
       stt,
       tts,

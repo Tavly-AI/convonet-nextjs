@@ -82,6 +82,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ received: true, derived_call_analysis })
   } catch (error) {
+    console.error("LiveKit session report failed", error)
     return NextResponse.json({ error: "Failed to persist LiveKit session report" }, { status: 500 })
   }
 }
@@ -104,6 +105,10 @@ function deriveAgentDisconnectReason(report: LiveKitSessionReportPayload["report
 
   const close = report.events.findLast(event => event?.type === "close")
   const reason = close?.reason
+
+  // handle error_events
+  if (reason === "error" && ["tts_error", "llm_error", "realtime_model_error", "interruption_detection_error",].includes(close?.error?.type ?? "")) { return "error_unknown" }
+  if (report.events.some(event => event?.type === "error" && (event.error?.type === "tts_error" || event.error?.type === "llm_error"),)) { return "error_unknown" }
 
   // automatic reasons appended in events[] in sessionReport
   if (reason === "error" && close?.error?.type === "stt_error") return "error_asr"

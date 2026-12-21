@@ -15,12 +15,12 @@ export type CallRecordDisconnectionReason =
     | "user_hangup"
     | "agent_hangup"
     | "error_asr"
+    | "error_unknown"
+
 
     // livekit-webhooks
     | "error_no_audio_received"
     | "registered_call_timeout"
-    | "error_retell"
-    | "error_unknown"
     | "error_user_not_joined"
 
 
@@ -60,7 +60,10 @@ export type CallRecordDisconnectionReason =
     | "scam_detected"
     | "marked_as_spam"
 
-    | "max_duration_reached";
+    | "max_duration_reached"
+
+    // legacy
+    | "error_retell";
 
 
 type CallRecordJson = Prisma.JsonValue
