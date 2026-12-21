@@ -76,7 +76,7 @@ export const BILLING_GLOBAL_CONFIG_VALUES = {
         // https://livekit.com/pricing/inference
         "inworld-tts-2": 0.025,
         "inworld-tts-2-flash": 0.015,
-    } satisfies Record<keyof typeof VOICE_MODEL_MAP_MORE_SETTINGS, number>,
+    } satisfies Record<keyof typeof VOICE_MODEL_MAP_MORE_SETTINGS, number> & Record<string, number>,
 
     // USD per AI text message: https://www.retellai.com/pricing#pricing_breakdown
     chatLlm: {
