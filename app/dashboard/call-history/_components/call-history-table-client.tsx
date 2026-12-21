@@ -263,6 +263,7 @@ export function Billing_CallCost_Charges_BreakDown_Modal({ record }: { record: C
                                 <div>
                                     <p className="font-medium capitalize">
                                         {item.product.replaceAll("_", " ")}
+                                        {item.model_used_in_session && <span className="normal-case text-muted-foreground"> ({item.model_used_in_session})</span>}
                                     </p>
                                     <p className="text-muted-foreground">
                                         {formatCost(item.unit_price)}{billingUnitByProduct[item.product] ? `/${billingUnitByProduct[item.product]}` : ""}

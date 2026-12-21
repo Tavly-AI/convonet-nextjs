@@ -34,10 +34,10 @@ export async function billingInitializePostServiceBillingPipeline(input: Billing
     const billing_callCost: BillingGlobalTypes["CallCost"] = {
         product_costs: [
             { product: "telephony", cost: billing_telephony.cost, unit_price: billing_telephony.unit_price, is_transfer_leg_cost: false },
-            { product: "tts", cost: billing_ttsCost, unit_price: billing_ttsUnitPrice, is_transfer_leg_cost: false },
-            { product: "stt", cost: billing_sttCost, unit_price: billing_sttUnitPrice, is_transfer_leg_cost: false },
-            { product: "llm", cost: billing_llmCost, unit_price: BILLING_GLOBAL_CONFIG_VALUES.llm[agent.llmConfig.model] ?? 0, is_transfer_leg_cost: false },
-            { product: "chat_llm", cost: billing_llmCost_butChatAgent, unit_price: BILLING_GLOBAL_CONFIG_VALUES.chatLlm[agent.llmConfig.model] ?? 0, is_transfer_leg_cost: false },
+            { product: "tts", cost: billing_ttsCost, unit_price: billing_ttsUnitPrice, is_transfer_leg_cost: false, model_used_in_session: getReportedModel_from_sessionReport(body, "tts_usage") },
+            { product: "stt", cost: billing_sttCost, unit_price: billing_sttUnitPrice, is_transfer_leg_cost: false, model_used_in_session: getReportedModel_from_sessionReport(body, "stt_usage") },
+            { product: "llm", cost: billing_llmCost, unit_price: BILLING_GLOBAL_CONFIG_VALUES.llm[agent.llmConfig.model] ?? 0, is_transfer_leg_cost: false, model_used_in_session: getReportedModel_from_sessionReport(body, "llm_usage") },
+            { product: "chat_llm", cost: billing_llmCost_butChatAgent, unit_price: BILLING_GLOBAL_CONFIG_VALUES.chatLlm[agent.llmConfig.model] ?? 0, is_transfer_leg_cost: false, model_used_in_session: getReportedModel_from_sessionReport(body, "llm_usage") },
             { product: "short_call_surcharge", cost: billing_surchargeCost, unit_price: BILLING_GLOBAL_CONFIG_VALUES.config.callSurchargePenatly, is_transfer_leg_cost: false },
             { product: "kb", cost: billing_kbCost, unit_price: BILLING_GLOBAL_CONFIG_VALUES.kb.pricePerMinute, is_transfer_leg_cost: false },
             { product: "batch_call", cost: billing_batchCallCost, unit_price: BILLING_GLOBAL_CONFIG_VALUES.batchCall.pricePerDial, is_transfer_leg_cost: false },
@@ -58,6 +58,11 @@ export async function billingInitializePostServiceBillingPipeline(input: Billing
         amount: billing_totalCost,
         callCost: billing_callCost,
     })
+}
+
+function getReportedModel_from_sessionReport(body: BillingGlobalTypes["PostServiceInput"]["body"], usageType: "tts_usage" | "stt_usage" | "llm_usage",) {
+    const model = body.report.usage?.find(usage => usage.type === usageType)?.model
+    return typeof model === "string" ? model : ""
 }
 
 

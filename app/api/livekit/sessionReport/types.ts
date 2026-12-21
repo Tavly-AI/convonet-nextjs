@@ -129,7 +129,7 @@ type CallRecordLatencyStats = {
 type CallRecordLatency = Record<"e2e" | "asr" | "llm" | "llm_websocket_network_rtt" | "tts" | "knowledge_base" | "s2s", CallRecordLatencyStats>
 
 type CallRecordCost = {
-    product_costs: Array<{ product: string; cost: number; unit_price: number; is_transfer_leg_cost: boolean }>
+    product_costs: Array<{ product: string; cost: number; unit_price: number; is_transfer_leg_cost: boolean; model_used_in_session?: string }>
     total_duration_seconds: number
     total_duration_unit_price: number
     combined_cost: number
