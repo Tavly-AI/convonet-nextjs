@@ -63,6 +63,8 @@ export const BILLING_GLOBAL_CONFIG_VALUES = {
 
     tts: {
         // https://www.retellai.com/pricing
+        eleven_flash_v2_5: 0.03,
+        eleven_multilingual_v2: 0.06,
         eleven_v3: 0.08,
         eleven_v3_conversational: 0.08,
         eleven_v4: 0.08,
