@@ -10,7 +10,6 @@ export function registerCallSettingsDetectVoicemail(ctx: JobContext, session: vo
     const action = option?.action;
     const handlesVoicemail = action !== undefined && action.type !== 'bridge_transfer';
 
-    const prompt = option?.detection_prompt?.trim();
     let detector: voice.AMD | undefined;
     let closed = false;
     let handlingVoicemail = false;
@@ -26,14 +25,11 @@ export function registerCallSettingsDetectVoicemail(ctx: JobContext, session: vo
 
     async function detect(): Promise<void> {
         try {
-            detector = new voice.AMD(session, { interruptOnMachine: false, waitUntilFinished: true, ...(prompt ? { prompt } : {}), });
+            detector = new voice.AMD(session, { gateReplies: false, llm: null, stt: null });
             session.once(voice.AgentSessionEventTypes.Close, cleanup);
             ctx.addShutdownCallback(cleanup);
 
-            const predictionPromise = detector.execute();
-            // LiveKit 1.8.1 pauses reply authorization synchronously inside execute().
-            session.resumeReplyAuthorization();
-            const prediction = await predictionPromise;
+            const prediction = await detector.execute();
             if (closed) return;
 
             // handle ivr-detection and ios-screening/android-screening

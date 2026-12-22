@@ -8,7 +8,7 @@ export type Voice = {
     language: "ar" | "bg" | "bn" | "cs" | "da" | "de" | "el" | "en" | "es" | "fi" | "fr" | "gu" | "he" | "hi" | "hr" | "hu" | "id" | "it" | "ja" | "ka" | "kn" | "ko" | "ml" | "mr" | "ms" | "nl" | "no" | "pa" | "pl" | "pt" | "ro" | "ru" | "sk" | "sv" | "ta" | "te" | "th" | "tl" | "tr" | "uk" | "vi" | "zh" | null
     preview_url: string | null
     provider: "cartesia" | "elevenlabs" | "inworld"
-    model: "sonic 3.5" | "sonic 3" | "eleven_flash_v2_5" | "inworld-tts-2"
+    model: "sonic 3.5" | "sonic 3" | "eleven_v3" | "inworld-tts-2"
     recommended?: boolean
 }
 
@@ -9532,7 +9532,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/hpp4J3VqNfWAUOO0d1Us/dab0f5ba-3aa4-48a8-9fad-f138fea1126d.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "CwhRBWXzGAHq8TQ4Fs17",
@@ -9543,7 +9543,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/CwhRBWXzGAHq8TQ4Fs17/58ee3ff5-f6f2-4628-93b8-e38eb31806b0.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "FGY2WhTYpPnrIDTdsKH5",
@@ -9553,7 +9553,7 @@ export const VOICES_UPDATED = [
         "gender": "female",
         "language": "en",
         "preview_url": "https://api.us.elevenlabs.io/v1/voices/FGY2WhTYpPnrIDTdsKH5/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiI2NzM0MTc1OS1hZDA4LTQxYTUtYmU2ZS1kZTEyZmU0NDg2MTgubXAzIiwidGltZXN0YW1wIjoxNzg2NzE2MDAwMDAwMDAwfQ%3D%3D",
-        "model": "eleven_flash_v2_5",
+        "model": "eleven_v3",
         "provider": "elevenlabs"
     },
     {
@@ -9564,7 +9564,7 @@ export const VOICES_UPDATED = [
         "gender": "male",
         "language": "en",
         "preview_url": "https://api.us.elevenlabs.io/v1/voices/IKne3meq5aSn9XLyUdCD/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiIxMDJkZTZmMi0yMmVkLTQzZTAtYTFmMS0xMTFmYTc1YzU0ODEubXAzIiwidGltZXN0YW1wIjoxNzg2NzE2MDAwMDAwMDAwfQ%3D%3D",
-        "model": "eleven_flash_v2_5",
+        "model": "eleven_v3",
         "provider": "elevenlabs"
     },
     {
@@ -9575,7 +9575,7 @@ export const VOICES_UPDATED = [
         "gender": "male",
         "language": "en",
         "preview_url": "https://api.us.elevenlabs.io/v1/voices/JBFqnCBsd6RMkjVDRZzb/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiJlNjIwNmQxYS0wNzIxLTQ3ODctYWFmYi0wNmE2ZTcwNWNhYzUubXAzIiwidGltZXN0YW1wIjoxNzg2NzE2MDAwMDAwMDAwfQ%3D%3D",
-        "model": "eleven_flash_v2_5",
+        "model": "eleven_v3",
         "provider": "elevenlabs"
     },
     {
@@ -9587,7 +9587,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/N2lVS1w4EtoT3dr4eOWO/ac833bd8-ffda-4938-9ebc-b0f99ca25481.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "SAz9YHcvj6GT2YYXdXww",
@@ -9598,7 +9598,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/SAz9YHcvj6GT2YYXdXww/e6c95f0b-2227-491a-b3d7-2249240decb7.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "SOYHLrjzK2X1ezoPC6cr",
@@ -9609,7 +9609,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/SOYHLrjzK2X1ezoPC6cr/86d178f6-f4b6-4e0e-85be-3de19f490794.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
@@ -9620,7 +9620,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/TX3LPaxmHKxFdv7VOQHJ/63148076-6363-42db-aea8-31424308b92c.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
@@ -9631,7 +9631,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/Xb7hH8MSUJpSbSDYk0k2/d10f7534-11f6-41fe-a012-2de1e482d336.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "XrExE9yKIg1WjnnlVkGX",
@@ -9642,7 +9642,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/XrExE9yKIg1WjnnlVkGX/b930e18d-6b4d-466e-bab2-0ae97c6d8535.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "bIHbv24MWmeRgasZH58o",
@@ -9653,7 +9653,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/bIHbv24MWmeRgasZH58o/8caf8f3d-ad29-4980-af41-53f20c72d7a4.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "cgSgspJ2msm6clMCkdW9",
@@ -9664,7 +9664,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/cgSgspJ2msm6clMCkdW9/56a97bf8-b69b-448f-846c-c3a11683d45a.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "cjVigY5qzO86Huf0OWal",
@@ -9675,7 +9675,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/cjVigY5qzO86Huf0OWal/d098fda0-6456-4030-b3d8-63aa048c9070.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "iP95p4xoKVk53GoZ742B",
@@ -9686,7 +9686,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/iP95p4xoKVk53GoZ742B/3f4bde72-cc48-40dd-829f-57fbf906f4d7.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "nPczCjzI2devNBz1zQrb",
@@ -9696,7 +9696,7 @@ export const VOICES_UPDATED = [
         "gender": "male",
         "language": "en",
         "preview_url": "https://api.us.elevenlabs.io/v1/voices/nPczCjzI2devNBz1zQrb/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiIyZGQzZTcyYy00ZmQzLTQyZjEtOTNlYS1hYmM1ZDRlNWFhMWQubXAzIiwidGltZXN0YW1wIjoxNzg2NzE2MDAwMDAwMDAwfQ%3D%3D",
-        "model": "eleven_flash_v2_5",
+        "model": "eleven_v3",
         "provider": "elevenlabs"
     },
     {
@@ -9707,7 +9707,7 @@ export const VOICES_UPDATED = [
         "gender": "male",
         "language": "en",
         "preview_url": "https://api.us.elevenlabs.io/v1/voices/onwK4e9ZLuTAKqWW03F9/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiI3ZWVlMDIzNi0xYTcyLTRiODYtYjMwMy01ZGNhZGMwMDdiYTkubXAzIiwidGltZXN0YW1wIjoxNzg2NzE2MDAwMDAwMDAwfQ%3D%3D",
-        "model": "eleven_flash_v2_5",
+        "model": "eleven_v3",
         "provider": "elevenlabs"
     },
     {
@@ -9719,7 +9719,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/pFZP5JQG7iQjIQuC4Bku/89b68b35-b3dd-4348-a84a-a3c13a3c2b30.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "pqHfZKP75CvOlQylNhV4",
@@ -9730,7 +9730,7 @@ export const VOICES_UPDATED = [
         "language": "en",
         "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/pqHfZKP75CvOlQylNhV4/d782b3ff-84ba-4029-848c-acf01285524d.mp3",
         "provider": "elevenlabs",
-        "model": "eleven_flash_v2_5"
+        "model": "eleven_v3"
     },
     {
         "voice_id": "Abby",

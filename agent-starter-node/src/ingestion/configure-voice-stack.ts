@@ -101,7 +101,7 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
         });
     } else if (voice_updated?.provider === "elevenlabs") {
         tts = new elevenlabs.TTS({
-            modelID: agent_session_model_get_tts_provider(agentConfig.config.voice_model) === "elevenlabs" ? agentConfig.config.voice_model ?? voice_updated.model : voice_updated.model,
+            model: agent_session_model_get_tts_provider(agentConfig.config.voice_model) === "elevenlabs" ? agentConfig.config.voice_model ?? voice_updated.model : voice_updated.model,
             voiceId: voice_updated.voice_id,
             language: languages.elevenlabs,
             enableSsmlParsing: Boolean(agentConfig.config.pronunciation_dictionary?.length),
@@ -175,7 +175,7 @@ async function solveCustomVoice(agentId: string, voiceId: string): Promise<TtsVo
 
     const modelByProvider: Record<Voice["provider"], Voice["model"]> = {
         cartesia: "sonic 3.5",
-        elevenlabs: "eleven_flash_v2_5",
+        elevenlabs: "eleven_v3",
         inworld: "inworld-tts-2",
     };
 
@@ -199,6 +199,7 @@ function formatModelId(model: string): string {
     return model.trim().replace(/\s+/g, "-");
 }
 
+// https://elevenlabs.io/docs/api-reference/voices/settings/get-default
 function resolve_elevenlabs_temperature(voiceTemperature = 1) {
     // Minimum voice temperature is 0.05. Maximum voice temperature is 2.
     const boundedVoiceTemperature = Number.isFinite(voiceTemperature) ? Math.max(0.05, Math.min(2, voiceTemperature)) : 1;
@@ -207,9 +208,11 @@ function resolve_elevenlabs_temperature(voiceTemperature = 1) {
 
     return {
         // Minimum stability is 0.5. Maximum stability is 0.975.
-        stability: Math.max(0.5, 0.5 - temperatureOffset * 0.5),
+        // stability: Math.max(0.5, 0.5 - temperatureOffset * 0.5),
+        stability: 0.5,
         // Minimum similarity boost is 0.5. Maximum similarity boost is 0.9875.
-        similarity_boost: 0.75 - temperatureOffset * 0.25,
+        // similarity_boost: 0.75 - temperatureOffset * 0.25,
+        similarity_boost: 0.75,
     };
 }
 

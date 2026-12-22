@@ -367,7 +367,7 @@
 //         {
 //           type: 'tts_usage',
 //           provider: 'ElevenLabs',
-//           model: 'eleven_flash_v2_5',
+//           model: 'eleven_v3',
 //           characters_count: 149,
 //           audio_duration: 9.041
 //         },
