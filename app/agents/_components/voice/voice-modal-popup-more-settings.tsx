@@ -64,6 +64,7 @@ function VoiceSpeedVolumeSettings() {
             {([
                 { key: "voice_speed", label: "Voice Speed", min: 0.5 },
                 { key: "volume", label: "Voice Volume", min: 0 },
+                { key: "voice_temperature", label: "Voice Temperature", min: 0.05 },
             ] as const).map(({ key, label, min }) => (
                 <div key={key} className="space-y-3">
                     <div className="flex items-center justify-between">
@@ -74,6 +75,7 @@ function VoiceSpeedVolumeSettings() {
                     </div>
 
                     <Slider
+                        aria-label={label}
                         value={[settings[key]]}
                         onValueChange={value =>
                             update({ [key]: Array.isArray(value) ? value[0] : value })

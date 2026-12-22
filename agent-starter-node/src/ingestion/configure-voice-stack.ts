@@ -1,4 +1,4 @@
-import { inference } from "@livekit/agents";
+import { inference, llm as livekitLlm, tts as livekitTts } from "@livekit/agents";
 import * as openai from "@livekit/agents-plugin-openai";
 import * as anthropic from "@livekit/agents-plugin-anthropic";
 
@@ -42,6 +42,18 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
     llm.prewarm();
 
     // ============================================================
+    // ===================== LLM FALLBACK =========================
+    // ============================================================
+
+    const llmFallbackAdapter = new livekitLlm.FallbackAdapter({ llms: [llm, new inference.LLM({ model: "google/gemini-3.1-flash-lite" })], maxRetryPerLLM: 0, });
+
+    // ============================================================
+    // ===================== STT FALLBACK =========================
+    // ============================================================
+
+    const sttFallback = [{ model: "assemblyai/universal-3-5-pro" }];
+
+    // ============================================================
     // =========================== STT ============================
     // ============================================================
 
@@ -52,6 +64,7 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
     const stt = new inference.STT({
         model: `deepgram/${sttModel}`,
         language: languages.deepgram,
+        fallback: sttFallback,
         modelOptions: {
             punctuate: true,
             smart_format: true,
@@ -93,9 +106,8 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
             language: languages.elevenlabs,
             enableSsmlParsing: Boolean(agentConfig.config.pronunciation_dictionary?.length),
             voiceSettings: {
-                stability: 0.5,
-                similarity_boost: 0.75,
-                speed: agentConfig.config.voice_speed ?? 1,
+                ...resolve_elevenlabs_temperature(agentConfig.config.voice_temperature),
+                speed: resolve_elevenlabs_speed(agentConfig.config.voice_speed),
             },
         });
     } else if (voice_updated?.provider === "inworld") {
@@ -113,6 +125,14 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
             sampleRate: 22050,
         });
     }
+
+    // ============================================================
+    // ===================== TTS FALLBACK =========================
+    // ============================================================
+
+    const cartesiaFallbackTts = new inference.TTS({ model: "cartesia/sonic-3.5", voice: "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4", language: languages.cartesia, });
+    const ttsFallbackAdapter = new livekitTts.FallbackAdapter({ ttsInstances: [tts, cartesiaFallbackTts], maxRetryPerTTS: 0, });
+
 
     return { llm, stt, tts };
 }
@@ -177,4 +197,23 @@ async function solveCustomVoice(agentId: string, voiceId: string): Promise<TtsVo
  */
 function formatModelId(model: string): string {
     return model.trim().replace(/\s+/g, "-");
+}
+
+function resolve_elevenlabs_temperature(voiceTemperature = 1) {
+    // Minimum voice temperature is 0.05. Maximum voice temperature is 2.
+    const boundedVoiceTemperature = Number.isFinite(voiceTemperature) ? Math.max(0.05, Math.min(2, voiceTemperature)) : 1;
+    // Higher temperatures allow more variation while 1 preserves the existing settings.
+    const temperatureOffset = boundedVoiceTemperature - 1;
+
+    return {
+        // Minimum stability is 0.5. Maximum stability is 0.975.
+        stability: Math.max(0.5, 0.5 - temperatureOffset * 0.5),
+        // Minimum similarity boost is 0.5. Maximum similarity boost is 0.9875.
+        similarity_boost: 0.75 - temperatureOffset * 0.25,
+    };
+}
+
+function resolve_elevenlabs_speed(voiceSpeed = 1) {
+    // Minimum speed is 0.7. Maximum speed is 1.2.
+    return Number.isFinite(voiceSpeed) ? Math.max(0.7, Math.min(1.2, voiceSpeed)) : 1;
 }
