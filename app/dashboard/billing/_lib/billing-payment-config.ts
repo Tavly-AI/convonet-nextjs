@@ -62,10 +62,11 @@ export const BILLING_GLOBAL_CONFIG_VALUES = {
     },
 
     tts: {
-        eleven_v3: 0.06,
-        eleven_v3_conversational: 0.06,
-        eleven_v4: 0.06,
-        eleven_v4_turbo: 0.06,
+        // https://www.retellai.com/pricing
+        eleven_v3: 0.08,
+        eleven_v3_conversational: 0.08,
+        eleven_v4: 0.08,
+        eleven_v4_turbo: 0.08,
         "sonic-3": 0.03,
         "sonic-3-latest": 0.03,
         "sonic-3.5": 0.03,

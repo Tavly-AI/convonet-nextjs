@@ -10869,7 +10869,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/hpp4J3VqNfWAUOO0d1Us/dab0f5ba-3aa4-48a8-9fad-f138fea1126d.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "CwhRBWXzGAHq8TQ4Fs17",
@@ -10880,7 +10880,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/CwhRBWXzGAHq8TQ4Fs17/58ee3ff5-f6f2-4628-93b8-e38eb31806b0.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "FGY2WhTYpPnrIDTdsKH5",
@@ -10890,7 +10890,7 @@ var VOICES_UPDATED = [
     "gender": "female",
     "language": "en",
     "preview_url": "https://api.us.elevenlabs.io/v1/voices/FGY2WhTYpPnrIDTdsKH5/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiI2NzM0MTc1OS1hZDA4LTQxYTUtYmU2ZS1kZTEyZmU0NDg2MTgubXAzIiwidGltZXN0YW1wIjoxNzg2NzE2MDAwMDAwMDAwfQ%3D%3D",
-    "model": "eleven_flash_v2_5",
+    "model": "eleven_v3",
     "provider": "elevenlabs"
   },
   {
@@ -10901,7 +10901,7 @@ var VOICES_UPDATED = [
     "gender": "male",
     "language": "en",
     "preview_url": "https://api.us.elevenlabs.io/v1/voices/IKne3meq5aSn9XLyUdCD/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiIxMDJkZTZmMi0yMmVkLTQzZTAtYTFmMS0xMTFmYTc1YzU0ODEubXAzIiwidGltZXN0YW1wIjoxNzg2NzE2MDAwMDAwMDAwfQ%3D%3D",
-    "model": "eleven_flash_v2_5",
+    "model": "eleven_v3",
     "provider": "elevenlabs"
   },
   {
@@ -10912,7 +10912,7 @@ var VOICES_UPDATED = [
     "gender": "male",
     "language": "en",
     "preview_url": "https://api.us.elevenlabs.io/v1/voices/JBFqnCBsd6RMkjVDRZzb/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiJlNjIwNmQxYS0wNzIxLTQ3ODctYWFmYi0wNmE2ZTcwNWNhYzUubXAzIiwidGltZXN0YW1wIjoxNzg2NzE2MDAwMDAwMDAwfQ%3D%3D",
-    "model": "eleven_flash_v2_5",
+    "model": "eleven_v3",
     "provider": "elevenlabs"
   },
   {
@@ -10924,7 +10924,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/N2lVS1w4EtoT3dr4eOWO/ac833bd8-ffda-4938-9ebc-b0f99ca25481.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "SAz9YHcvj6GT2YYXdXww",
@@ -10935,7 +10935,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/SAz9YHcvj6GT2YYXdXww/e6c95f0b-2227-491a-b3d7-2249240decb7.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "SOYHLrjzK2X1ezoPC6cr",
@@ -10946,7 +10946,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/SOYHLrjzK2X1ezoPC6cr/86d178f6-f4b6-4e0e-85be-3de19f490794.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
@@ -10957,7 +10957,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/TX3LPaxmHKxFdv7VOQHJ/63148076-6363-42db-aea8-31424308b92c.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
@@ -10968,7 +10968,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/Xb7hH8MSUJpSbSDYk0k2/d10f7534-11f6-41fe-a012-2de1e482d336.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "XrExE9yKIg1WjnnlVkGX",
@@ -10979,7 +10979,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/XrExE9yKIg1WjnnlVkGX/b930e18d-6b4d-466e-bab2-0ae97c6d8535.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "bIHbv24MWmeRgasZH58o",
@@ -10990,7 +10990,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/bIHbv24MWmeRgasZH58o/8caf8f3d-ad29-4980-af41-53f20c72d7a4.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "cgSgspJ2msm6clMCkdW9",
@@ -11001,7 +11001,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/cgSgspJ2msm6clMCkdW9/56a97bf8-b69b-448f-846c-c3a11683d45a.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "cjVigY5qzO86Huf0OWal",
@@ -11012,7 +11012,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/cjVigY5qzO86Huf0OWal/d098fda0-6456-4030-b3d8-63aa048c9070.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "iP95p4xoKVk53GoZ742B",
@@ -11023,7 +11023,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/iP95p4xoKVk53GoZ742B/3f4bde72-cc48-40dd-829f-57fbf906f4d7.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "nPczCjzI2devNBz1zQrb",
@@ -11033,7 +11033,7 @@ var VOICES_UPDATED = [
     "gender": "male",
     "language": "en",
     "preview_url": "https://api.us.elevenlabs.io/v1/voices/nPczCjzI2devNBz1zQrb/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiIyZGQzZTcyYy00ZmQzLTQyZjEtOTNlYS1hYmM1ZDRlNWFhMWQubXAzIiwidGltZXN0YW1wIjoxNzg2NzE2MDAwMDAwMDAwfQ%3D%3D",
-    "model": "eleven_flash_v2_5",
+    "model": "eleven_v3",
     "provider": "elevenlabs"
   },
   {
@@ -11044,7 +11044,7 @@ var VOICES_UPDATED = [
     "gender": "male",
     "language": "en",
     "preview_url": "https://api.us.elevenlabs.io/v1/voices/onwK4e9ZLuTAKqWW03F9/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiI3ZWVlMDIzNi0xYTcyLTRiODYtYjMwMy01ZGNhZGMwMDdiYTkubXAzIiwidGltZXN0YW1wIjoxNzg2NzE2MDAwMDAwMDAwfQ%3D%3D",
-    "model": "eleven_flash_v2_5",
+    "model": "eleven_v3",
     "provider": "elevenlabs"
   },
   {
@@ -11056,7 +11056,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/pFZP5JQG7iQjIQuC4Bku/89b68b35-b3dd-4348-a84a-a3c13a3c2b30.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "pqHfZKP75CvOlQylNhV4",
@@ -11067,7 +11067,7 @@ var VOICES_UPDATED = [
     "language": "en",
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/pqHfZKP75CvOlQylNhV4/d782b3ff-84ba-4029-848c-acf01285524d.mp3",
     "provider": "elevenlabs",
-    "model": "eleven_flash_v2_5"
+    "model": "eleven_v3"
   },
   {
     "voice_id": "Abby",
@@ -11411,13 +11411,11 @@ var BILLING_GLOBAL_CONFIG_VALUES = {
     }
   },
   tts: {
-    eleven_flash_v2: 0.03,
-    eleven_flash_v2_5: 0.03,
-    eleven_multilingual_v2: 0.06,
-    eleven_v3: 0.06,
-    eleven_v3_conversational: 0.06,
-    eleven_v4: 0.06,
-    eleven_v4_turbo: 0.06,
+    // https://www.retellai.com/pricing
+    eleven_v3: 0.08,
+    eleven_v3_conversational: 0.08,
+    eleven_v4: 0.08,
+    eleven_v4_turbo: 0.08,
     "sonic-3": 0.03,
     "sonic-3-latest": 0.03,
     "sonic-3.5": 0.03,
@@ -11535,7 +11533,7 @@ async function createVoiceStack(agentId, agentConfig) {
     });
   } else if (voice_updated?.provider === "elevenlabs") {
     tts = new elevenlabs.TTS({
-      modelID: agent_session_model_get_tts_provider(agentConfig.config.voice_model) === "elevenlabs" ? agentConfig.config.voice_model ?? voice_updated.model : voice_updated.model,
+      model: agent_session_model_get_tts_provider(agentConfig.config.voice_model) === "elevenlabs" ? agentConfig.config.voice_model ?? voice_updated.model : voice_updated.model,
       voiceId: voice_updated.voice_id,
       language: languages.elevenlabs,
       enableSsmlParsing: Boolean(agentConfig.config.pronunciation_dictionary?.length),
@@ -11586,7 +11584,7 @@ async function solveCustomVoice(agentId, voiceId) {
   if (!customVoice?.provider) return void 0;
   const modelByProvider = {
     cartesia: "sonic 3.5",
-    elevenlabs: "eleven_flash_v2_5",
+    elevenlabs: "eleven_v3",
     inworld: "inworld-tts-2"
   };
   return {
@@ -11603,9 +11601,11 @@ function resolve_elevenlabs_temperature(voiceTemperature = 1) {
   const temperatureOffset = boundedVoiceTemperature - 1;
   return {
     // Minimum stability is 0.5. Maximum stability is 0.975.
-    stability: Math.max(0.5, 0.5 - temperatureOffset * 0.5),
+    // stability: Math.max(0.5, 0.5 - temperatureOffset * 0.5),
+    stability: 0.5,
     // Minimum similarity boost is 0.5. Maximum similarity boost is 0.9875.
-    similarity_boost: 0.75 - temperatureOffset * 0.25
+    // similarity_boost: 0.75 - temperatureOffset * 0.25,
+    similarity_boost: 0.75
   };
 }
 function resolve_elevenlabs_speed(voiceSpeed = 1) {
@@ -12198,14 +12198,9 @@ function realtime_transcription_resolveDenoisingMode(config) {
 // src/agent-config/call-settings/call-settings-detect-voicemail.ts
 import { voice as voice7 } from "@livekit/agents";
 function registerCallSettingsDetectVoicemail(ctx, session, { channel, config }) {
-  const option = config.voicemail_option;
   if (!shouldDetectCallSettings(channel, config)) return;
-  const action = option?.action;
-  const handlesVoicemail = action !== void 0 && action.type !== "bridge_transfer";
-  const prompt = option?.detection_prompt?.trim();
   let detector;
   let closed = false;
-  let handlingVoicemail = false;
   let closing;
   function cleanup() {
     closed = true;
@@ -12216,42 +12211,18 @@ function registerCallSettingsDetectVoicemail(ctx, session, { channel, config }) 
   }
   async function detect() {
     try {
-      detector = new voice7.AMD(session, { interruptOnMachine: false, waitUntilFinished: true, ...prompt ? { prompt } : {} });
+      detector = new voice7.AMD(session, { gateReplies: false, llm: null, stt: null });
       session.once(voice7.AgentSessionEventTypes.Close, cleanup);
       ctx.addShutdownCallback(cleanup);
-      const predictionPromise = detector.execute();
-      session.resumeReplyAuthorization();
-      const prediction = await predictionPromise;
+      await detector.start();
+      const prediction = await detector.execute();
       if (closed) return;
-      if (prediction.category === voice7.AMDCategory.MACHINE_IVR) {
-        if (await resolveCallSettingsAndroidIosScreening(config, prediction.category, session, closed)) return;
-        if (await resolveCallSettingsIvrDetection(config, prediction.category, session, closed)) return;
-      }
-      if (!handlesVoicemail || prediction.category !== voice7.AMDCategory.MACHINE_VM) return;
-      handlingVoicemail = true;
-      session.input.setAudioEnabled(false);
-      await session.interrupt({ force: true }).await;
-      if (closed) return;
-      if (action?.type === "hangup") return;
-      if (action?.type === "static_text") {
-        if (!action.text.trim()) return;
-        const speech = session.say(action.text, { allowInterruptions: false });
-        await speech.waitForPlayout();
-      } else if (action?.type === "prompt") {
-        if (!action.text.trim()) return;
-        const speech = session.generateReply({
-          instructions: `You have reached voicemail. Leave only a voicemail message following these instructions:
-${action.text}
-Do not ask questions, call tools, or continue the conversation.`,
-          toolChoice: "none",
-          allowInterruptions: false
-        });
-        await speech.waitForPlayout();
-      }
+      if (await resolveCallSettingsAndroidIosScreening(config, prediction.category, session, closed)) return;
+      if (await resolveCallSettingsIvrDetection(config, prediction.category, session, closed)) return;
+      await resolveCallSettingsVocemailDetection(config, prediction.category, session, () => closed);
     } catch (error) {
       if (!closed) console.warn("[Voicemail] Failed:", error);
     } finally {
-      if (handlingVoicemail && !closed) session.shutdown({ drain: false, reason: "voicemail_reached" });
       await cleanup();
     }
   }
@@ -12269,12 +12240,35 @@ async function resolveCallSettingsIvrDetection(config, category, session, closed
 }
 async function resolveCallSettingsAndroidIosScreening(config, category, session, closed) {
   const option = config.call_screening_option;
-  if (!option || category !== voice7.AMDCategory.MACHINE_IVR) return false;
+  if (!option || category !== voice7.AMDCategory.MACHINE_SCREENING) return false;
   const identity = option.agent_identity.trim();
   const purpose = option.call_purpose.trim();
   const response = [identity && `Hi, this is ${identity}.`, purpose && `I'm calling to ${purpose}.`].filter(Boolean).join(" ");
   if (response && !closed) await session.say(response, { allowInterruptions: false }).waitForPlayout();
   return true;
+}
+async function resolveCallSettingsVocemailDetection(config, category, session, isClosed) {
+  const action = config.voicemail_option?.action;
+  if (!action || action.type === "bridge_transfer" || category !== voice7.AMDCategory.MACHINE_VM) return;
+  try {
+    session.input.setAudioEnabled(false);
+    await session.interrupt({ force: true }).await;
+    if (isClosed()) return;
+    if (action.type === "hangup") return;
+    if (action.type === "static_text") {
+      if (!action.text.trim()) return;
+      const speech = session.say(action.text, { allowInterruptions: false });
+      await speech.waitForPlayout();
+    } else if (action.type === "prompt") {
+      if (!action.text.trim()) return;
+      const speech = session.generateReply({ instructions: `You have reached voicemail. Leave only a voicemail message following these instructions:
+${action.text}
+Do not ask questions, call tools, or continue the conversation.`, toolChoice: "none", allowInterruptions: false });
+      await speech.waitForPlayout();
+    }
+  } finally {
+    if (!isClosed()) session.shutdown({ drain: false, reason: "voicemail_reached" });
+  }
 }
 
 // src/agent-config/call-settings/call-settings-user-dtmf.ts

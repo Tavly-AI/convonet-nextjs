@@ -74,8 +74,9 @@ export async function POST(request: Request) {
             identity,
             agentName: VOICE_RUNTIME_AGENT_NAME,
         })
-    } catch {
-        return NextResponse.json({ error: "Failed to create LiveKit token" }, { status: 500 })
+    } catch (error) {
+        const message = (error instanceof Error && error.message) || "Failed to create LiveKit token"
+        return NextResponse.json({ error: message }, { status: 500 })
     }
 }
 
