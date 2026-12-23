@@ -8,7 +8,7 @@ import { webhook_global_level_webhooks_transfer_action } from '../../webhooks/ag
 
 const E164_PHONE_NUMBER = /^\+[1-9]\d{7,14}$/;
 
-export function getTransferConfig(agentConfig: RuntimeAgentConfig): TransferCallTool | null {
+function getTransferConfig(agentConfig: RuntimeAgentConfig): TransferCallTool | null {
   const transferTool = agentConfig.config.generalTools.find(
     (configuredTool): configuredTool is TransferCallTool => configuredTool.type === 'transfer_call',
   );
@@ -16,7 +16,7 @@ export function getTransferConfig(agentConfig: RuntimeAgentConfig): TransferCall
 }
 
 /** @deprecated Use getTransferConfig; retained for callers that need cold-only filtering. */
-export function getColdTransferConfig(agentConfig: RuntimeAgentConfig): TransferCallTool | null {
+function getColdTransferConfig(agentConfig: RuntimeAgentConfig): TransferCallTool | null {
   const config = getTransferConfig(agentConfig);
   return config?.transfer_option.type === 'cold_transfer' ? config : null;
 }
@@ -135,7 +135,7 @@ export function createCallTransferTool(agentConfig: RuntimeAgentConfig, createTa
 
 const DEFAULT_RINGING_TIMEOUT_SECONDS = 30;
 
-export function getRingingTimeoutSeconds(config: TransferCallTool): number {
+function getRingingTimeoutSeconds(config: TransferCallTool): number {
   const ringDurationMs = config.transfer_option.transfer_ring_duration_ms;
   if (!Number.isFinite(ringDurationMs) || !ringDurationMs || ringDurationMs < 0) {
     return DEFAULT_RINGING_TIMEOUT_SECONDS;
@@ -167,7 +167,7 @@ function getSipHeaders(config: TransferCallTool): Record<string, string> | undef
 }
 
 
-export function normalizeColdTransferDestination(config: TransferCallTool): string | null {
+function normalizeColdTransferDestination(config: TransferCallTool): string | null {
   if (config.transfer_destination.type !== 'predefined') return null;
   const destination = config.transfer_destination.number.trim();
   if (!destination) return null;
@@ -181,7 +181,7 @@ export function normalizeColdTransferDestination(config: TransferCallTool): stri
  * `createSipParticipant` dials an outbound call and expects an E.164 number,
  * unlike a cold SIP REFER which expects a `tel:` or `sip:` transfer URI.
  */
-export function normalizeWarmTransferDestination(config: TransferCallTool): string | null {
+function normalizeWarmTransferDestination(config: TransferCallTool): string | null {
   if (config.transfer_destination.type !== 'predefined') return null;
   const destination = config.transfer_destination.number.trim();
   if (!destination) return null;

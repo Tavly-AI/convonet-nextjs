@@ -31,7 +31,7 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
     let llm;
 
     if (agent_session_model_get_llm_provider(model) === "gpt") {
-        llm = new inference.LLM({ model: `openai/${model}`, modelOptions: { max_completion_tokens: 512 }, });
+        llm = new inference.LLM({ model: `openai/${model}`, modelOptions: { max_completion_tokens: 512, reasoning_effort: "none", }, });
     } else if (agent_session_model_get_llm_provider(model) === "claude") {
         llm = new anthropic.LLM({ model, temperature: boundedTemprature });
     } else if (agent_session_model_get_llm_provider(model) === "gemini") {
