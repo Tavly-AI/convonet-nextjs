@@ -3,6 +3,8 @@
 import * as React from "react"
 import { PlusIcon, Trash2Icon } from "lucide-react"
 
+import { WebsiteCustomDropdown } from "@/components/custom/website-custom-dropdown"
+import { WebsiteCustomToggleSwitch } from "@/components/custom/website-custom-toggle-switch"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -328,6 +330,8 @@ function CustomFunctionForm({
   value: CustomFunctionTool
   onChange: (value: CustomFunctionTool) => void
 }) {
+  const id = React.useId()
+  const methods = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const
   const method = value.method ?? "POST"
   const supportsBody = ["POST", "PUT", "PATCH"].includes(method)
   const parameterType = value.parameter_type ?? "form"
@@ -336,19 +340,18 @@ function CustomFunctionForm({
     <>
       <Section title="API request">
         <div className="grid gap-4 sm:grid-cols-[9rem_1fr]">
-          <Field label="Method">
-            <Select
+          <div className="space-y-2">
+            <Label htmlFor={`${id}-method`}>Method</Label>
+            <WebsiteCustomDropdown
+              id={`${id}-method`}
               value={method}
-              onValueChange={(method) => onChange({ ...value, method: method as NonNullable<CustomFunctionTool["method"]> })}
-            >
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {(["GET", "POST", "PUT", "PATCH", "DELETE"] as const).map((method) => (
-                  <SelectItem key={method} value={method}>{method}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
+              options={methods.map((method) => ({ value: method, label: method }))}
+              onValueChange={(selection) => {
+                const method = methods.find((method) => method === selection)
+                if (method) onChange({ ...value, method })
+              }}
+            />
+          </div>
           <Field label="API endpoint">
             <Input
               type="url"
@@ -414,7 +417,7 @@ function CustomFunctionForm({
             </TabsContent>
           </Tabs>
           <div className="mt-4">
-            <CheckRow
+            <CustomFunctionToggleRow
               label="Payload: args only"
               description="Send arguments at the top level without the call wrapper."
               checked={value.args_at_root ?? false}
@@ -437,34 +440,36 @@ function CustomFunctionForm({
 
       <Section title="Conversation behavior">
         <div className="space-y-4">
-          <CheckRow
+          <CustomFunctionToggleRow
             label="Typing sound"
             description="Play a typing sound while the request is running."
             checked={value.enable_typing_sound ?? false}
             onCheckedChange={(enable_typing_sound) => onChange({ ...value, enable_typing_sound })}
           />
-          <CheckRow
-            label="Talk while waiting"
+          <CustomFunctionToggleRow
+            label="Talk while running"
             description="Say something while the API request is running."
             checked={value.speak_during_execution ?? false}
             onCheckedChange={(speak_during_execution) => onChange({ ...value, speak_during_execution })}
           />
           {value.speak_during_execution && (
             <div className="grid gap-4 rounded-lg border bg-muted/20 p-4 sm:grid-cols-[10rem_1fr]">
-              <Field label="Message type">
-                <Select
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-message-type`}>Message type</Label>
+                <WebsiteCustomDropdown
+                  id={`${id}-message-type`}
                   value={value.execution_message_type ?? "prompt"}
-                  onValueChange={(execution_message_type) =>
-                    onChange({ ...value, execution_message_type: execution_message_type as NonNullable<CustomFunctionTool["execution_message_type"]> })
-                  }
-                >
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="prompt">Prompt</SelectItem>
-                    <SelectItem value="static_text">Static sentence</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
+                  options={[
+                    { value: "prompt", label: "Prompt" },
+                    { value: "static_text", label: "Static sentence" },
+                  ]}
+                  onValueChange={(execution_message_type) => {
+                    if (execution_message_type === "prompt" || execution_message_type === "static_text") {
+                      onChange({ ...value, execution_message_type })
+                    }
+                  }}
+                />
+              </div>
               <Field label="Message">
                 <Textarea
                   value={value.execution_message_description ?? ""}
@@ -479,28 +484,54 @@ function CustomFunctionForm({
               </Field>
             </div>
           )}
-          <CheckRow
+          <CustomFunctionToggleRow
             label="Talk after action completed"
             description="Continue speaking immediately after the function returns."
             checked={value.speak_after_execution ?? true}
             onCheckedChange={(speak_after_execution) => onChange({ ...value, speak_after_execution })}
           />
-          <Field label="Maximum retries">
-            <Select
+          <div className="space-y-2">
+            <Label htmlFor={`${id}-retries`}>Maximum retries</Label>
+            <WebsiteCustomDropdown
+              id={`${id}-retries`}
               value={String(value.max_retry ?? 0)}
+              options={["0", "1", "2", "3", "4", "5"].map((retry) => ({ value: retry, label: retry }))}
               onValueChange={(retry) => onChange({ ...value, max_retry: Number(retry) })}
-            >
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {[0, 1, 2, 3, 4, 5].map((retry) => (
-                  <SelectItem key={retry} value={String(retry)}>{retry}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
+            />
+          </div>
         </div>
       </Section>
     </>
+  )
+}
+
+function CustomFunctionToggleRow({
+  label,
+  description,
+  checked,
+  onCheckedChange,
+}: {
+  label: string
+  description: string
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+}) {
+  const id = React.useId()
+
+  return (
+    <div className="flex items-start gap-3 rounded-lg border p-3">
+      <WebsiteCustomToggleSwitch
+        id={id}
+        label={label}
+        aria-describedby={`${id}-help`}
+        checked={checked}
+        onChange={(event) => onCheckedChange(event.currentTarget.checked)}
+      />
+      <label htmlFor={id} className="grid flex-1 cursor-pointer gap-1 text-sm">
+        <span className="font-medium">{label}</span>
+        <span id={`${id}-help`} className="text-muted-foreground">{description}</span>
+      </label>
+    </div>
   )
 }
 

@@ -1,6 +1,7 @@
 import { type Agent, handoff, tool } from '@livekit/agents';
 import type { AgentSwapTool } from '../../../../app/agents/_lib/functions/general-tools.ts';
 import { getAgentConfig, type RuntimeAgentConfig } from '../../ingestion/get-agent-config.ts';
+import { resolve_talk_while_running_support_tool_extension } from './end-call.ts';
 
 type CreateTargetAgent = (targetConfig: RuntimeAgentConfig) => Agent;
 
@@ -28,11 +29,7 @@ export function createAgentSwapTools(agentConfig: RuntimeAgentConfig, createTarg
       description: config.description.trim() || 'Switch the conversation to the configured agent.',
       execute: async (_, { ctx }) => {
 
-        if (config.speak_during_execution && config.execution_message_description?.trim()) {
-          const message = config.execution_message_description.trim();
-          const speech = config.execution_message_type === 'static_text' ? ctx.session.say(message, { allowInterruptions: false }) : ctx.session.generateReply({ instructions: message, allowInterruptions: false });
-          await speech.waitForPlayout();
-        }
+        await resolve_talk_while_running_support_tool_extension('agent_swap', ctx.session);
 
         try {
           const targetConfig = await getAgentConfig(config.agent_id);

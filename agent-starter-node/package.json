@@ -51,6 +51,7 @@
     "@opentelemetry/sdk-trace-node": "2.11.0",
     "dotenv": "^17.4.1",
     "livekit-server-sdk": "^2.14.0",
+    "quickjs-emscripten": "^0.32.0",
     "zod": "^4.4.3"
   }
 }

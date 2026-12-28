@@ -1,8 +1,9 @@
 // optimize file use forking
-import { tool } from '@livekit/agents';
-import { runInNewContext } from 'node:vm';
+import { getJobContext, tool, ToolResult, voice } from '@livekit/agents';
+import { getQuickJS } from 'quickjs-emscripten';
 import type { CodeTool } from '../../../../app/agents/_lib/functions/general-tools.ts';
 import type { RuntimeAgentConfig } from '../../ingestion/get-agent-config.ts';
+import { resolve_talk_while_running_support_tool_extension } from './end-call.ts';
 
 function getCodeTools(agentConfig: RuntimeAgentConfig): CodeTool[] {
 
@@ -20,10 +21,27 @@ function getCodeTools(agentConfig: RuntimeAgentConfig): CodeTool[] {
     });
 }
 
-export async function runConfiguredCode(code: string, timeoutMs: number | undefined, abortSignal: AbortSignal,): Promise<unknown> {
+async function runConfiguredCode(code: string, timeoutMs: number | undefined, abortSignal: AbortSignal,): Promise<unknown> {
+    const quickJS = await getQuickJS();
+    abortSignal.throwIfAborted();
+
+    // Limit memory and interrupt execution on cancellation or timeout.
     const timeout = getTimeoutMs(timeoutMs);
-    const result = runInNewContext(`(async () => {\n${code}\n})()`, Object.create(null), { timeout, });
-    return normalizeCodeResult(await awaitResult(result, timeout, abortSignal));
+    const deadline = Date.now() + timeout;
+    using runtime = quickJS.newRuntime();
+    runtime.setMemoryLimit(16 * 1024 * 1024);
+    runtime.setInterruptHandler(() => abortSignal.aborted || Date.now() >= deadline);
+
+    // Wrap the snippet so it can use return and await.
+    using context = runtime.newContext();
+    using promise = context.unwrapResult(context.evalCode(`(async () => {\n${code}\n})()`));
+    // Drain queued promise callbacks before checking whether the snippet finished.
+    context.unwrapResult(runtime.executePendingJobs());
+    const state = context.getPromiseState(promise);
+    if (state.type === 'pending') throw new Error('Code execution returned a promise that did not settle.');
+    using result = context.unwrapResult(state);
+    // Convert the QuickJS result to a host value and validate it for LiveKit.
+    return normalizeCodeResult(context.dump(result));
 }
 
 export function createCodeExecutionTools(agentConfig: RuntimeAgentConfig) {
@@ -31,20 +49,74 @@ export function createCodeExecutionTools(agentConfig: RuntimeAgentConfig) {
         tool({
             name: config.name,
             description: config.description.trim(),
-            execute: async (_, { abortSignal }) => {
+            execute: async (_, { abortSignal, ctx }) => {
+                let typingPlayer: voice.BackgroundAudioPlayer | undefined;
                 try {
-                    return await runConfiguredCode(config.code, config.timeout_ms, abortSignal);
+                    await resolve_talk_while_running_support_tool_extension('code', ctx.session);
+
+                    // ================================================================
+                    // ======================= TYPING SOUND ===========================
+                    // ================================================================
+
+                    if (agentConfig.channel === 'voice') { typingPlayer = await resolve_enable_typing_sound_support_tool_extension(config, ctx.session); }
+                    abortSignal.throwIfAborted();
+
+                    // ================================================================
+                    // ======================= RUN MAIN CODE ==========================
+                    // ================================================================
+
+                    const result = await runConfiguredCode(config.code, config.timeout_ms, abortSignal);
+
+                    // ================================================================
+                    // ===================== SPEAK AFTER CODE =========================
+                    // ================================================================
+
+                    return resolve_speak_after_execution_support_tool_extension(config, result);
                 } catch (error) {
                     if (abortSignal.aborted) throw error;
 
                     console.error(`Configured code tool "${config.name}" failed.`, error);
-                    return { status: 'error', message: error instanceof Error ? error.message : 'Code execution failed.', };
+
+                    // ================================================================
+                    // ===================== SPEAK AFTER ERROR ========================
+                    // ================================================================
+                    return resolve_speak_after_execution_support_tool_extension(config, { status: 'error', message: error instanceof Error ? error.message : 'Code execution failed.', });
+                } finally {
+
+                    // ================================================================
+                    // ==================== CLOSE TYPING SOUND ========================
+                    // ================================================================
+
+                    await typingPlayer?.close().catch(console.warn);
                 }
             },
         }),
     );
 }
 
+
+
+export function resolve_speak_after_execution_support_tool_extension(config: { speak_after_execution?: boolean }, result: unknown): unknown {
+    return config.speak_after_execution === false ? new ToolResult(result, { replyRequired: false }) : result;
+}
+
+export async function resolve_enable_typing_sound_support_tool_extension(config: { enable_typing_sound?: boolean }, session: voice.AgentSession) {
+    if (!config.enable_typing_sound) return;
+
+    const room = session._roomIO?.rtcRoom ?? getJobContext(false)?.room;
+    if (!room) return;
+
+    const player = new voice.BackgroundAudioPlayer();
+    try {
+        await player.start({ room });
+        player.play(voice.BuiltinAudioClip.KEYBOARD_TYPING, true);
+        return player;
+    } catch (error) {
+        console.warn('Could not play code tool typing audio.', error);
+        await player.close().catch(console.warn);
+        return undefined;
+    }
+}
 
 
 // calc timeout
@@ -61,35 +133,8 @@ function getTimeoutMs(timeoutMs: number | undefined): number {
 
 // run code
 
-function abortError(): Error {
-    return new Error('Code execution was cancelled.');
-}
-
-async function awaitResult(result: unknown, timeoutMs: number, abortSignal: AbortSignal): Promise<unknown> {
-    if (abortSignal.aborted) throw abortError();
-
-    return await new Promise<unknown>((resolve, reject) => {
-        let settled = false;
-        const timer = setTimeout(() => finish(reject, new Error('Code execution timed out.')), timeoutMs);
-        const onAbort = () => finish(reject, abortError());
-
-        const finish = (callback: (value: unknown) => void, value: unknown,) => {
-            if (settled) return;
-
-            settled = true;
-            clearTimeout(timer);
-            abortSignal.removeEventListener('abort', onAbort);
-            callback(value);
-        };
-
-        abortSignal.addEventListener('abort', onAbort, { once: true });
-        Promise.resolve(result).then((value) => finish(resolve, value), (error: unknown) => finish(reject, error),);
-    });
-}
-
-
 /**
- * Values created by node:vm belong to a separate JavaScript realm. LiveKit
+ * QuickJS values are dumped into the host JavaScript realm before validation. LiveKit
  * validates object results with `instanceof Object`, so returning a sandbox
  * object directly makes an otherwise valid result appear invalid. Rebuild the
  * supported JSON-like values in this realm before giving them to LiveKit.

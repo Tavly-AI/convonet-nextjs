@@ -1,5 +1,51 @@
+var __knownSymbol = (name, symbol) => (symbol = Symbol[name]) ? symbol : /* @__PURE__ */ Symbol.for("Symbol." + name);
+var __typeError = (msg) => {
+  throw TypeError(msg);
+};
+var __using = (stack, value, async) => {
+  if (value != null) {
+    if (typeof value !== "object" && typeof value !== "function") __typeError("Object expected");
+    var dispose, inner;
+    if (async) dispose = value[__knownSymbol("asyncDispose")];
+    if (dispose === void 0) {
+      dispose = value[__knownSymbol("dispose")];
+      if (async) inner = dispose;
+    }
+    if (typeof dispose !== "function") __typeError("Object not disposable");
+    if (inner) dispose = function() {
+      try {
+        inner.call(this);
+      } catch (e) {
+        return Promise.reject(e);
+      }
+    };
+    stack.push([async, dispose, value]);
+  } else if (async) {
+    stack.push([async]);
+  }
+  return value;
+};
+var __callDispose = (stack, error, hasError) => {
+  var E = typeof SuppressedError === "function" ? SuppressedError : function(e, s, m, _) {
+    return _ = Error(m), _.name = "SuppressedError", _.error = e, _.suppressed = s, _;
+  };
+  var fail = (e) => error = hasError ? new E(e, error, "An error was suppressed during disposal") : (hasError = true, e);
+  var next = (it) => {
+    while (it = stack.pop()) {
+      try {
+        var result = it[1] && it[1].call(it[2]);
+        if (it[0]) return Promise.resolve(result).then(next, (e) => (fail(e), next()));
+      } catch (e) {
+        fail(e);
+      }
+    }
+    if (hasError) throw error;
+  };
+  return next();
+};
+
 // src/main.ts
-import { ServerOptions, cli, defineAgent, inference as inference3, voice as voice11 } from "@livekit/agents";
+import { ServerOptions, cli, defineAgent, inference as inference3, voice as voice12 } from "@livekit/agents";
 import dotenv from "dotenv";
 import { existsSync } from "fs";
 import { fileURLToPath } from "url";
@@ -195,6 +241,31 @@ function resolveDynamicVariables(agent, ctx) {
   return workspace === void 0 ? resolved : { ...resolved, workspace };
 }
 
+// src/agent-config/general-tools/end-call.ts
+import { beta, getJobContext } from "@livekit/agents";
+var endCallTool = beta.createEndCallTool({
+  deleteRoom: true,
+  endInstructions: null,
+  ignoreOnEnter: true,
+  onToolCalled: async ({ ctx }) => {
+    try {
+      await resolve_talk_while_running_support_tool_extension("end_call", ctx.session);
+    } catch (error) {
+      console.warn("Could not play the end-call message.", error);
+    }
+  }
+});
+async function resolve_talk_while_running_support_tool_extension(toolType, session) {
+  const job = getJobContext(false);
+  const agent = job ? await getAgentConfig(getAgentIdFromJob(job), job) : void 0;
+  const tool11 = agent?.config.generalTools.find((tool12) => tool12.type === toolType);
+  const config = tool11 && "speak_during_execution" in tool11 ? tool11 : void 0;
+  const message = config?.speak_during_execution && config.execution_message_description?.trim();
+  if (!message) return;
+  const speech = config?.execution_message_type === "static_text" ? session.say(message, { allowInterruptions: false }) : session.generateReply({ instructions: message, allowInterruptions: false, toolChoice: "none" });
+  await speech.waitForPlayout();
+}
+
 // src/agent-config/general-tools/agent-swap.ts
 function getAgentSwapTools(agentConfig) {
   const names = /* @__PURE__ */ new Set();
@@ -213,11 +284,7 @@ function createAgentSwapTools(agentConfig, createTargetAgent) {
       name: config.name,
       description: config.description.trim() || "Switch the conversation to the configured agent.",
       execute: async (_, { ctx }) => {
-        if (config.speak_during_execution && config.execution_message_description?.trim()) {
-          const message = config.execution_message_description.trim();
-          const speech = config.execution_message_type === "static_text" ? ctx.session.say(message, { allowInterruptions: false }) : ctx.session.generateReply({ instructions: message, allowInterruptions: false });
-          await speech.waitForPlayout();
-        }
+        await resolve_talk_while_running_support_tool_extension("agent_swap", ctx.session);
         try {
           const targetConfig = await getAgentConfig(config.agent_id);
           return handoff({ agent: createTargetAgent(targetConfig), returns: "The conversation has been switched to the specialist agent." });
@@ -381,12 +448,12 @@ var LIVEKIT_URL_OPTIONS = {
 };
 
 // src/agent-config/general-tools/call-transfer.ts
-import { Agent, audioFramesFromFile, Future, getJobContext as getJobContext2, ToolFlag, ToolResult, tool as tool4, voice as voice3, waitUntilAborted, workflows } from "@livekit/agents";
+import { Agent, audioFramesFromFile, Future, getJobContext as getJobContext3, ToolFlag, ToolResult, tool as tool4, voice as voice3, waitUntilAborted, workflows } from "@livekit/agents";
 import { AudioSource, LocalAudioTrack, ParticipantKind, Room, RoomEvent, TrackPublishOptions } from "@livekit/rtc-node";
 import { LiveKitAPI } from "livekit-server-sdk";
 
 // src/webhooks/agent-and-global-webhook-handler.ts
-import { getJobContext, voice as voice2 } from "@livekit/agents";
+import { getJobContext as getJobContext2, voice as voice2 } from "@livekit/agents";
 
 // ../app/api/livekit/sessionReport/helper-functions.ts
 function checkIsSessionReportPayload(value) {
@@ -10983,7 +11050,7 @@ async function createVoiceStack(agentId, agentConfig) {
     }
   });
   const voiceId = agentConfig.config.voiceId?.trim() || "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4";
-  let voice_updated = VOICES_UPDATED.find((voice12) => voice12.voice_id === voiceId);
+  let voice_updated = VOICES_UPDATED.find((voice13) => voice13.voice_id === voiceId);
   if (!voice_updated) {
     voice_updated = await solveCustomVoice(agentId, voiceId);
   }
@@ -11188,7 +11255,7 @@ async function executeColdTransfer(config, session) {
   if (!destination) {
     return "Call transfer is not configured with a valid static phone number or SIP URI.";
   }
-  const room = session._roomIO?.rtcRoom ?? getJobContext2().room;
+  const room = session._roomIO?.rtcRoom ?? getJobContext3().room;
   if (!room.name) {
     return "The call could not be transferred because the LiveKit room is unavailable.";
   }
@@ -11287,7 +11354,7 @@ async function executeWarmTransfer(config, session) {
   if (!destination) {
     return "Warm transfer requires a valid predefined destination.";
   }
-  const room = session._roomIO?.rtcRoom ?? getJobContext2().room;
+  const room = session._roomIO?.rtcRoom ?? getJobContext3().room;
   const caller = Array.from(room.remoteParticipants.values()).find((participant) => participant.kind === ParticipantKind.SIP);
   const phoneNumber = caller?.attributes["sip.trunkPhoneNumber"];
   if (!phoneNumber) return "The current call has no business phone number.";
@@ -11333,7 +11400,7 @@ async function executeAgenticWarmTransfer(config, session) {
   const agentId = target?.agent_id.trim();
   const destination = resolveSipInviteDestination(config);
   if (!agentId || !destination) return "Agentic warm transfer requires a transfer agent and a valid predefined destination.";
-  const job = getJobContext2();
+  const job = getJobContext3();
   const callerRoom = session._roomIO?.rtcRoom ?? job.room;
   const callerRoomName = callerRoom.name;
   const caller = [...callerRoom.remoteParticipants.values()].find((participant) => participant.kind === ParticipantKind.SIP);
@@ -11553,8 +11620,8 @@ async function playBridgeAudioCue(room) {
 }
 
 // src/agent-config/general-tools/code-execution.ts
-import { tool as tool5 } from "@livekit/agents";
-import { runInNewContext } from "vm";
+import { getJobContext as getJobContext4, tool as tool5, ToolResult as ToolResult2, voice as voice4 } from "@livekit/agents";
+import { getQuickJS } from "quickjs-emscripten";
 function getCodeTools(agentConfig) {
   const seenNames = /* @__PURE__ */ new Set();
   return agentConfig.config.generalTools.flatMap((configuredTool) => {
@@ -11566,54 +11633,79 @@ function getCodeTools(agentConfig) {
   });
 }
 async function runConfiguredCode(code, timeoutMs2, abortSignal) {
-  const timeout = getTimeoutMs(timeoutMs2);
-  const result = runInNewContext(`(async () => {
+  var _stack = [];
+  try {
+    const quickJS = await getQuickJS();
+    abortSignal.throwIfAborted();
+    const timeout = getTimeoutMs(timeoutMs2);
+    const deadline = Date.now() + timeout;
+    const runtime = __using(_stack, quickJS.newRuntime());
+    runtime.setMemoryLimit(16 * 1024 * 1024);
+    runtime.setInterruptHandler(() => abortSignal.aborted || Date.now() >= deadline);
+    const context = __using(_stack, runtime.newContext());
+    const promise = __using(_stack, context.unwrapResult(context.evalCode(`(async () => {
 ${code}
-})()`, /* @__PURE__ */ Object.create(null), { timeout });
-  return normalizeCodeResult(await awaitResult(result, timeout, abortSignal));
+})()`)));
+    context.unwrapResult(runtime.executePendingJobs());
+    const state = context.getPromiseState(promise);
+    if (state.type === "pending") throw new Error("Code execution returned a promise that did not settle.");
+    const result = __using(_stack, context.unwrapResult(state));
+    return normalizeCodeResult(context.dump(result));
+  } catch (_) {
+    var _error = _, _hasError = true;
+  } finally {
+    __callDispose(_stack, _error, _hasError);
+  }
 }
 function createCodeExecutionTools(agentConfig) {
   return getCodeTools(agentConfig).map(
     (config) => tool5({
       name: config.name,
       description: config.description.trim(),
-      execute: async (_, { abortSignal }) => {
+      execute: async (_, { abortSignal, ctx }) => {
+        let typingPlayer;
         try {
-          return await runConfiguredCode(config.code, config.timeout_ms, abortSignal);
+          await resolve_talk_while_running_support_tool_extension("code", ctx.session);
+          if (agentConfig.channel === "voice") {
+            typingPlayer = await resolve_enable_typing_sound_support_tool_extension(config, ctx.session);
+          }
+          abortSignal.throwIfAborted();
+          const result = await runConfiguredCode(config.code, config.timeout_ms, abortSignal);
+          return resolve_speak_after_execution_support_tool_extension(config, result);
         } catch (error) {
           if (abortSignal.aborted) throw error;
           console.error(`Configured code tool "${config.name}" failed.`, error);
-          return { status: "error", message: error instanceof Error ? error.message : "Code execution failed." };
+          return resolve_speak_after_execution_support_tool_extension(config, { status: "error", message: error instanceof Error ? error.message : "Code execution failed." });
+        } finally {
+          await typingPlayer?.close().catch(console.warn);
         }
       }
     })
   );
+}
+function resolve_speak_after_execution_support_tool_extension(config, result) {
+  return config.speak_after_execution === false ? new ToolResult2(result, { replyRequired: false }) : result;
+}
+async function resolve_enable_typing_sound_support_tool_extension(config, session) {
+  if (!config.enable_typing_sound) return;
+  const room = session._roomIO?.rtcRoom ?? getJobContext4(false)?.room;
+  if (!room) return;
+  const player = new voice4.BackgroundAudioPlayer();
+  try {
+    await player.start({ room });
+    player.play(voice4.BuiltinAudioClip.KEYBOARD_TYPING, true);
+    return player;
+  } catch (error) {
+    console.warn("Could not play code tool typing audio.", error);
+    await player.close().catch(console.warn);
+    return void 0;
+  }
 }
 var DEFAULT_TIMEOUT_MS = 3e4;
 var MAX_TIMEOUT_MS = 6e4;
 function getTimeoutMs(timeoutMs2) {
   if (timeoutMs2 === void 0 || !Number.isFinite(timeoutMs2)) return DEFAULT_TIMEOUT_MS;
   return Math.min(Math.max(Math.floor(timeoutMs2), 1), MAX_TIMEOUT_MS);
-}
-function abortError() {
-  return new Error("Code execution was cancelled.");
-}
-async function awaitResult(result, timeoutMs2, abortSignal) {
-  if (abortSignal.aborted) throw abortError();
-  return await new Promise((resolve2, reject) => {
-    let settled = false;
-    const timer = setTimeout(() => finish(reject, new Error("Code execution timed out.")), timeoutMs2);
-    const onAbort = () => finish(reject, abortError());
-    const finish = (callback, value) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      abortSignal.removeEventListener("abort", onAbort);
-      callback(value);
-    };
-    abortSignal.addEventListener("abort", onAbort, { once: true });
-    Promise.resolve(result).then((value) => finish(resolve2, value), (error) => finish(reject, error));
-  });
 }
 function normalizeCodeResult(value, seen = /* @__PURE__ */ new WeakSet()) {
   if (value === null || value === void 0) return value;
@@ -11656,13 +11748,22 @@ function configuredCustomTools(agentConfig) {
 }
 function createCustomFunctionTools(agentConfig) {
   return configuredCustomTools(agentConfig).map((config) => {
-    const execute = async (args, { abortSignal }) => {
+    const execute = async (args, { abortSignal, ctx }) => {
+      let typingPlayer;
       try {
-        return await executeRequest(config, args, abortSignal);
+        await resolve_talk_while_running_support_tool_extension("custom", ctx.session);
+        if (agentConfig.channel === "voice") {
+          typingPlayer = await resolve_enable_typing_sound_support_tool_extension(config, ctx.session);
+        }
+        abortSignal.throwIfAborted();
+        const result = await executeRequest(config, args, abortSignal);
+        return resolve_speak_after_execution_support_tool_extension(config, result);
       } catch (error) {
         if (abortSignal.aborted) throw error;
         console.error(`Custom function "${config.name}" failed.`, error);
-        return { status: "error", message: error instanceof Error ? error.message : "Custom function request failed." };
+        return resolve_speak_after_execution_support_tool_extension(config, { status: "error", message: error instanceof Error ? error.message : "Custom function request failed." });
+      } finally {
+        await typingPlayer?.close().catch(console.warn);
       }
     };
     const common = { name: config.name, description: config.description.trim(), execute };
@@ -11776,16 +11877,8 @@ function createAwarenessTools(agentConfig) {
   });
 }
 
-// src/agent-config/general-tools/end-call.ts
-import { beta } from "@livekit/agents";
-var endCallTool = beta.createEndCallTool({
-  deleteRoom: true,
-  endInstructions: "Briefly thank the user and say goodbye.",
-  ignoreOnEnter: true
-});
-
 // src/agent-config/general-tools/press-digit.ts
-import { getJobContext as getJobContext3, tool as tool8 } from "@livekit/agents";
+import { getJobContext as getJobContext5, tool as tool8 } from "@livekit/agents";
 import { z as z6 } from "zod";
 var DTMF_CODES = {
   "0": 0,
@@ -11823,7 +11916,7 @@ function createPressDigitTool(agentConfig) {
         await new Promise((resolve2) => setTimeout(resolve2, config.delay_ms));
       }
       if (abortSignal.aborted) throw new Error("DTMF input was cancelled.");
-      const room = ctx.session._roomIO?.rtcRoom ?? getJobContext3().room;
+      const room = ctx.session._roomIO?.rtcRoom ?? getJobContext5().room;
       if (!room) {
         return "A DTMF digit could not be sent because the LiveKit room is unavailable.";
       }
@@ -11969,7 +12062,7 @@ var Hold_conversation_NO_RESPONSE_NEEDED_requestHandler = class {
 };
 
 // src/single-prompt/helper-functions.ts
-import { voice as voice4 } from "@livekit/agents";
+import { voice as voice5 } from "@livekit/agents";
 function resolveSinglePromptBeginMessage(ctx, agentConfig) {
   const { start_speaker = "agent", begin_message, begin_after_user_silence_ms } = agentConfig.llmConfig;
   if (start_speaker === "user" && begin_after_user_silence_ms == null) return;
@@ -11985,7 +12078,7 @@ function resolveSinglePromptBeginMessage(ctx, agentConfig) {
 function scheduleOpening(ctx, delay, speak) {
   const { session } = ctx;
   if (session.userState === "speaking") return;
-  const events = voice4.AgentSessionEventTypes;
+  const events = voice5.AgentSessionEventTypes;
   const cancel = () => {
     clearTimeout(timer);
     session.off(events.UserStateChanged, onUserSpeaking);
@@ -12276,14 +12369,14 @@ async function getConversationalFlowConfig(agentId) {
 }
 
 // src/data-hooks/auto-egress-stop-egress.ts
-import { voice as voice5 } from "@livekit/agents";
+import { voice as voice6 } from "@livekit/agents";
 import { EgressClient } from "livekit-server-sdk";
 function registerAutoEgress_StopEgressManualy(ctx, session) {
   const roomName = ctx.job.room?.name;
   if (!roomName) throw new Error("Room name is missing from job");
   let stopEgressTask;
-  session.once(voice5.AgentSessionEventTypes.Close, (event) => {
-    if (event.reason === voice5.CloseReason.PARTICIPANT_DISCONNECTED) {
+  session.once(voice6.AgentSessionEventTypes.Close, (event) => {
+    if (event.reason === voice6.CloseReason.PARTICIPANT_DISCONNECTED) {
       stopEgressTask = stopRoomCompositeEgress(roomName);
     }
   });
@@ -12308,7 +12401,7 @@ async function stopRoomCompositeEgress(roomName) {
 }
 
 // src/data-hooks/tool-events.ts
-import { voice as voice6 } from "@livekit/agents";
+import { voice as voice7 } from "@livekit/agents";
 
 // ../app/agents/_components/main/agent-session-tertiary-server.ts
 var PER_SESSION_TEST_TYPE = {
@@ -12365,9 +12458,9 @@ function registerToolExecutionEvents(ctx, session) {
       })().catch((error) => console.error("Failed to publish tool execution event", error));
     }
   };
-  session.on(voice6.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
+  session.on(voice7.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
   ctx.addShutdownCallback(async () => {
-    session.off(voice6.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
+    session.off(voice7.AgentSessionEventTypes.FunctionToolsExecuted, onExecuted);
   });
 }
 
@@ -12457,7 +12550,7 @@ function realtime_transcription_resolveDenoisingMode(config) {
 }
 
 // src/agent-config/call-settings/call-settings-detect-voicemail.ts
-import { voice as voice8 } from "@livekit/agents";
+import { voice as voice9 } from "@livekit/agents";
 function registerCallSettingsDetectVoicemail(ctx, session, { channel, config }) {
   if (!shouldDetectCallSettings(channel, config)) return;
   let detector;
@@ -12465,15 +12558,15 @@ function registerCallSettingsDetectVoicemail(ctx, session, { channel, config }) 
   let closing;
   function cleanup() {
     closed = true;
-    session.off(voice8.AgentSessionEventTypes.Close, cleanup);
+    session.off(voice9.AgentSessionEventTypes.Close, cleanup);
     return closing ??= (detector?.aclose() ?? Promise.resolve()).catch((error) => {
       console.warn("[Voicemail] Failed to close detection:", error);
     });
   }
   async function detect() {
     try {
-      detector = new voice8.AMD(session, { gateReplies: false, llm: null, stt: null });
-      session.once(voice8.AgentSessionEventTypes.Close, cleanup);
+      detector = new voice9.AMD(session, { gateReplies: false, llm: null, stt: null });
+      session.once(voice9.AgentSessionEventTypes.Close, cleanup);
       ctx.addShutdownCallback(cleanup);
       await detector.start();
       const prediction = await detector.execute();
@@ -12493,7 +12586,7 @@ function shouldDetectCallSettings(channel, config) {
   return channel === "voice" && Boolean(config.voicemail_option || config.ivr_option || config.call_screening_option);
 }
 async function resolveCallSettingsIvrDetection(config, category, session, closed) {
-  if (!config.ivr_option || category !== voice8.AMDCategory.MACHINE_IVR) return false;
+  if (!config.ivr_option || category !== voice9.AMDCategory.MACHINE_IVR) return false;
   session.input.setAudioEnabled(false);
   await session.interrupt({ force: true }).await;
   if (!closed) session.shutdown({ drain: false, reason: "ivr_reached" });
@@ -12501,7 +12594,7 @@ async function resolveCallSettingsIvrDetection(config, category, session, closed
 }
 async function resolveCallSettingsAndroidIosScreening(config, category, session, closed) {
   const option = config.call_screening_option;
-  if (!option || category !== voice8.AMDCategory.MACHINE_SCREENING) return false;
+  if (!option || category !== voice9.AMDCategory.MACHINE_SCREENING) return false;
   const identity = option.agent_identity.trim();
   const purpose = option.call_purpose.trim();
   const response = [identity && `Hi, this is ${identity}.`, purpose && `I'm calling to ${purpose}.`].filter(Boolean).join(" ");
@@ -12510,7 +12603,7 @@ async function resolveCallSettingsAndroidIosScreening(config, category, session,
 }
 async function resolveCallSettingsVocemailDetection(config, category, session, isClosed) {
   const action = config.voicemail_option?.action;
-  if (!action || action.type === "bridge_transfer" || category !== voice8.AMDCategory.MACHINE_VM) return;
+  if (!action || action.type === "bridge_transfer" || category !== voice9.AMDCategory.MACHINE_VM) return;
   try {
     session.input.setAudioEnabled(false);
     await session.interrupt({ force: true }).await;
@@ -12533,7 +12626,7 @@ Do not ask questions, call tools, or continue the conversation.`, toolChoice: "n
 }
 
 // src/agent-config/call-settings/call-settings-user-dtmf.ts
-import { voice as voice9 } from "@livekit/agents";
+import { voice as voice10 } from "@livekit/agents";
 import { RoomEvent as RoomEvent2 } from "@livekit/rtc-node";
 function resolveUserDtmfSettings({ channel, config }) {
   if (channel !== "voice" || !config.allow_user_dtmf) return null;
@@ -12547,7 +12640,7 @@ function registerCallSettingsUserDtmf(ctx, session, agent) {
   const settings = resolveUserDtmfSettings(agent);
   if (!settings) return;
   const { digitLimit, timeoutMs: timeoutMs2, terminationKey, allowInterruption } = settings;
-  const events = voice9.AgentSessionEventTypes;
+  const events = voice10.AgentSessionEventTypes;
   let buffer = "";
   let timer;
   let closed = false;
@@ -12609,12 +12702,12 @@ function registerCallSettingsUserDtmf(ctx, session, agent) {
 }
 
 // src/agent-config/call-settings/call-settings-end-call-on-silence.ts
-import { voice as voice10 } from "@livekit/agents";
+import { voice as voice11 } from "@livekit/agents";
 import { RoomEvent as RoomEvent3 } from "@livekit/rtc-node";
 function registerCallSettingsEndCallOnSilence(ctx, session, { channel, config }) {
   const timeoutMs2 = config.end_call_after_silence_ms;
   if (channel !== "voice" || typeof timeoutMs2 !== "number" || !Number.isFinite(config.end_call_after_silence_ms) || timeoutMs2 <= 0) return;
-  const events = voice10.AgentSessionEventTypes;
+  const events = voice11.AgentSessionEventTypes;
   let timer;
   let closed = false;
   function clearTimer() {
@@ -12761,7 +12854,7 @@ async function createRuntimeAgent(agentId, agentConfig) {
 }
 function createSession({ llm: llm3, stt, tts }, { channel, config }) {
   const isChat = channel === "chat";
-  return new voice11.AgentSession({
+  return new voice12.AgentSession({
     llm: llm3,
     connOptions: { ttsConnOptions: { maxRetry: 0 } },
     ...isChat ? { vad: null, turnHandling: { turnDetection: null } } : {
@@ -12799,7 +12892,7 @@ function registerSpeechSettingsReminders(ctx, session, { channel, config }) {
   const interval = config.reminder_trigger_ms ?? 1e4;
   const maxCount = Math.floor(config.reminder_max_count ?? 1);
   if (channel !== "voice" || interval <= 0 || maxCount <= 0) return;
-  const events = voice11.AgentSessionEventTypes;
+  const events = voice12.AgentSessionEventTypes;
   let count = 0;
   let hasSpoken = false;
   let closed = false;
@@ -12872,9 +12965,9 @@ async function resolveAmbientSound(ctx, session, agentConfig) {
     console.warn(`Background sound file missing: ${source}`);
     return;
   }
-  const backgroundAudio = new voice11.BackgroundAudioPlayer({ ambientSound: { source, volume: 0.3 } });
+  const backgroundAudio = new voice12.BackgroundAudioPlayer({ ambientSound: { source, volume: 0.3 } });
   ctx.addShutdownCallback(() => backgroundAudio.close());
-  session.once(voice11.AgentSessionEventTypes.Close, () => {
+  session.once(voice12.AgentSessionEventTypes.Close, () => {
     void backgroundAudio.close();
   });
   await backgroundAudio.start({ room: ctx.room, agentSession: session });

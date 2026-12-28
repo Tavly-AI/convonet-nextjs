@@ -1,7 +1,12 @@
-import { tool } from '@livekit/agents';
+import { tool, type voice } from '@livekit/agents';
 import type { JSONSchema7 } from 'json-schema';
 import type { CustomFunctionTool } from '../../../../app/agents/_lib/functions/general-tools.ts';
 import type { RuntimeAgentConfig } from '../../ingestion/get-agent-config.ts';
+import {
+    resolve_enable_typing_sound_support_tool_extension,
+    resolve_speak_after_execution_support_tool_extension,
+} from './code-execution.ts';
+import { resolve_talk_while_running_support_tool_extension } from './end-call.ts';
 
 type ConfiguredCustomTool = Omit<CustomFunctionTool, 'url'> & {
     name: string;
@@ -31,14 +36,46 @@ function configuredCustomTools(agentConfig: RuntimeAgentConfig): ConfiguredCusto
 
 export function createCustomFunctionTools(agentConfig: RuntimeAgentConfig) {
     return configuredCustomTools(agentConfig).map((config) => {
-        const execute = async (args: Record<string, unknown>, { abortSignal }: { abortSignal: AbortSignal }) => {
+        const execute = async (args: Record<string, unknown>, { abortSignal, ctx }: { abortSignal: AbortSignal; ctx: voice.RunContext }) => {
+            let typingPlayer: voice.BackgroundAudioPlayer | undefined;
             try {
-                return await executeRequest(config, args, abortSignal);
+                await resolve_talk_while_running_support_tool_extension('custom', ctx.session);
+
+                // ================================================================
+                // ========================= TYPING SOUND =========================
+                // ================================================================
+
+                if (agentConfig.channel === 'voice') { typingPlayer = await resolve_enable_typing_sound_support_tool_extension(config, ctx.session); }
+                abortSignal.throwIfAborted();
+
+                // ================================================================
+                // ======================= RUN API REQUEST ========================
+                // ================================================================
+
+                const result = await executeRequest(config, args, abortSignal);
+
+                // ================================================================
+                // ===================== SPEAK AFTER REQUEST ======================
+                // ================================================================
+
+                return resolve_speak_after_execution_support_tool_extension(config, result);
             } catch (error) {
                 if (abortSignal.aborted) throw error;
 
                 console.error(`Custom function "${config.name}" failed.`, error);
-                return { status: 'error', message: error instanceof Error ? error.message : 'Custom function request failed.', };
+
+                // ================================================================
+                // ====================== SPEAK AFTER ERROR =======================
+                // ================================================================
+
+                return resolve_speak_after_execution_support_tool_extension(config, { status: 'error', message: error instanceof Error ? error.message : 'Custom function request failed.', });
+            } finally {
+
+                // ================================================================
+                // ====================== CLOSE TYPING SOUND ======================
+                // ================================================================
+
+                await typingPlayer?.close().catch(console.warn);
             }
         };
 

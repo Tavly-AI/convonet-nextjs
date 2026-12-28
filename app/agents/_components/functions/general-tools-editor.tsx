@@ -19,6 +19,12 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { WebsiteCustomDropdown } from "@/components/custom/website-custom-dropdown"
+import { WebsiteCustomToggleSwitch } from "@/components/custom/website-custom-toggle-switch"
+import { Input } from "@/components/ui/input"
+import { KeyValueEditor } from "@/app/agents/_components/shared/key-value-editor"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Section } from "../speech-settings/speech-settings"
 import {
   Dialog,
   DialogClose,
@@ -50,8 +56,371 @@ import {
   writeGeneralTools,
 } from "@/app/agents/_lib/session-storage/agent-session"
 import { GeneralToolForm } from "./general-tool-form"
+import { general_tool_agent_swap_get_agents } from "./transfer-call-tool-server-actions"
 import { isChatAgentSession } from "../main/agent-session-start-speaker"
 import { AGENT_CHANNELS } from "@/lib/constants"
+
+function EndCallForm({
+  value,
+  onChange,
+}: {
+  value: EndCallTool
+  onChange: (value: EndCallTool) => void
+}) {
+  const id = React.useId()
+  const update = (patch: Partial<EndCallTool>) => onChange({ ...value, ...patch })
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor={`${id}-name`}>Name</Label>
+          <Input id={`${id}-name`} value={value.name}
+            onChange={(event) => update({ name: event.target.value })}
+            placeholder="function_name"
+          />
+        </div>
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor={`${id}-description`}>Description</Label>
+          <Textarea id={`${id}-description`} value={value.description}
+            onChange={(event) => update({ description: event.target.value })}
+            placeholder="Explain exactly when the agent should use this function."
+          />
+        </div>
+      </div>
+
+      <Section title="Conversation behavior">
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-lg border p-3">
+            <WebsiteCustomToggleSwitch
+              id={id}
+              label="Talk while running"
+              aria-describedby={`${id}-help`}
+              checked={value.speak_during_execution ?? false}
+              onChange={(event) => update({ speak_during_execution: event.currentTarget.checked })}
+            />
+            <label htmlFor={id} className="grid flex-1 cursor-pointer gap-1 text-sm">
+              <span className="font-medium">Talk while running</span>
+              <span id={`${id}-help`} className="text-muted-foreground">Say something before ending the call.</span>
+            </label>
+          </div>
+          {value.speak_during_execution && (
+            <div className="grid gap-4 rounded-lg border bg-muted/20 p-4 sm:grid-cols-[10rem_1fr]">
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-message-type`}>Message type</Label>
+                <WebsiteCustomDropdown
+                  id={`${id}-message-type`}
+                  value={value.execution_message_type ?? "prompt"}
+                  onValueChange={(type) => {
+                    if (type === "prompt" || type === "static_text") update({ execution_message_type: type })
+                  }}
+                  options={[
+                    { value: "prompt", label: "Prompt" },
+                    { value: "static_text", label: "Static sentence" },
+                  ]}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-message`}>Message</Label>
+                <Textarea
+                  id={`${id}-message`}
+                  value={value.execution_message_description ?? ""}
+                  onChange={(event) => update({ execution_message_description: event.target.value })}
+                  placeholder="Thank you for calling. Goodbye!"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      </Section>
+    </div>
+  )
+}
+
+function AgentSwapForm({
+  value,
+  onChange,
+}: {
+  value: AgentSwapTool
+  onChange: (value: AgentSwapTool) => void
+}) {
+  const id = React.useId()
+  const update = (patch: Partial<AgentSwapTool>) => onChange({ ...value, ...patch })
+  const [agents, setAgents] = React.useState<Awaited<ReturnType<typeof general_tool_agent_swap_get_agents>> | "loading" | "error">("loading")
+
+  React.useEffect(() => {
+    let active = true
+    void general_tool_agent_swap_get_agents().then((result) => { if (active) setAgents(result) }, () => { if (active) setAgents("error") },)
+    return () => { active = false }
+  }, [])
+
+  const destinations = Array.isArray(agents) ? agents.map(({ id, name }) => ({ value: id, label: name })) : []
+  const destinationStatus = agents === "loading" ? "Loading agents…" : agents === "error" ? "Could not load agents" : destinations.length === 0 ? "No agents in this workspace" : undefined
+
+  const agentOptions = [
+    { value: "only_destination_agent", label: "Destination agent only" },
+    { value: "both_agents", label: "Both agents" },
+  ]
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor={`${id}-name`}>Name</Label>
+          <Input id={`${id}-name`} value={value.name}
+            onChange={(event) => update({ name: event.target.value })}
+            placeholder="function_name"
+          />
+        </div>
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor={`${id}-description`}>Description</Label>
+          <Textarea id={`${id}-description`} value={value.description}
+            onChange={(event) => update({ description: event.target.value })}
+            placeholder="Explain exactly when the agent should use this function."
+          />
+        </div>
+      </div>
+
+      <Section title="Destination agent">
+        <div className="space-y-2">
+          <Label htmlFor={`${id}-agent`}>Agent</Label>
+          <WebsiteCustomDropdown
+            id={`${id}-agent`}
+            label="Workspace agents"
+            value={value.agent_id}
+            options={destinations}
+            disabled={destinations.length === 0}
+            placeholder={value.agent_id || destinationStatus || "Select an agent"}
+            onValueChange={(agentId) => {
+              if (destinations.some(({ value }) => value === agentId)) {
+                update({ agent_id: agentId })
+              }
+            }}
+          />
+          {value.agent_id && destinationStatus && (
+            <p className="text-sm text-muted-foreground">{destinationStatus}</p>
+          )}
+        </div>
+      </Section>
+
+      <Section title="Agent swap behavior">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor={`${id}-analysis`}>Post-call analysis</Label>
+            <WebsiteCustomDropdown
+              id={`${id}-analysis`}
+              value={value.post_call_analysis_setting}
+              options={agentOptions}
+              onValueChange={(setting) => {
+                if (setting === "only_destination_agent" || setting === "both_agents") {
+                  update({ post_call_analysis_setting: setting })
+                }
+              }}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor={`${id}-webhook`}>Webhook ownership</Label>
+            <WebsiteCustomDropdown
+              id={`${id}-webhook`}
+              value={value.webhook_setting ?? "only_source_agent"}
+              options={[{ value: "only_source_agent", label: "Source agent only" }, ...agentOptions]}
+              onValueChange={(setting) => {
+                if (setting === "only_source_agent" || setting === "only_destination_agent" || setting === "both_agents") {
+                  update({ webhook_setting: setting })
+                }
+              }}
+            />
+          </div>
+        </div>
+        {([
+          { key: "keep_current_voice", label: "Keep current voice", description: "Keep the current voice and ambient audio after the swap." },
+          { key: "keep_current_language", label: "Keep current language", description: "Keep the current language after the swap." },
+          { key: "use_swap_agent_max_duration", label: "Use destination max duration", description: "Restart the duration timer using the destination agent's maximum duration." },
+        ] as const).map(({ key, label, description }) => (
+          <div key={key} className="flex items-start gap-3 rounded-lg border p-3">
+            <WebsiteCustomToggleSwitch
+              id={`${id}-${key}`}
+              label={label}
+              aria-describedby={`${id}-${key}-help`}
+              checked={value[key] ?? false}
+              onChange={(event) => update({ [key]: event.currentTarget.checked })}
+            />
+            <label htmlFor={`${id}-${key}`} className="grid flex-1 cursor-pointer gap-1 text-sm">
+              <span className="font-medium">{label}</span>
+              <span id={`${id}-${key}-help`} className="text-muted-foreground">{description}</span>
+            </label>
+          </div>
+        ))}
+      </Section>
+
+      <Section title="Conversation behavior">
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-lg border p-3">
+            <WebsiteCustomToggleSwitch
+              id={id}
+              label="Talk while running"
+              aria-describedby={`${id}-help`}
+              checked={value.speak_during_execution ?? false}
+              onChange={(event) => update({ speak_during_execution: event.currentTarget.checked })}
+            />
+            <label htmlFor={id} className="grid flex-1 cursor-pointer gap-1 text-sm">
+              <span className="font-medium">Talk while running</span>
+              <span id={`${id}-help`} className="text-muted-foreground">Say something before switching agents.</span>
+            </label>
+          </div>
+          {value.speak_during_execution && (
+            <div className="grid gap-4 rounded-lg border bg-muted/20 p-4 sm:grid-cols-[10rem_1fr]">
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-message-type`}>Message type</Label>
+                <WebsiteCustomDropdown
+                  id={`${id}-message-type`}
+                  value={value.execution_message_type ?? "prompt"}
+                  onValueChange={(type) => {
+                    if (type === "prompt" || type === "static_text") update({ execution_message_type: type })
+                  }}
+                  options={[
+                    { value: "prompt", label: "Prompt" },
+                    { value: "static_text", label: "Static sentence" },
+                  ]}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-message`}>Message</Label>
+                <Textarea
+                  id={`${id}-message`}
+                  value={value.execution_message_description ?? ""}
+                  onChange={(event) => update({ execution_message_description: event.target.value })}
+                  placeholder="Let me connect you with a specialist."
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      </Section>
+    </div>
+  )
+}
+
+function CodeToolForm({
+  value,
+  onChange,
+}: {
+  value: CodeTool
+  onChange: (value: CodeTool) => void
+}) {
+  const id = React.useId()
+  const update = (patch: Partial<CodeTool>) => onChange({ ...value, ...patch })
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor={`${id}-name`}>Name</Label>
+          <Input id={`${id}-name`} value={value.name}
+            onChange={(event) => update({ name: event.target.value })}
+            placeholder="function_name"
+          />
+        </div>
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor={`${id}-description`}>Description</Label>
+          <Textarea id={`${id}-description`} value={value.description}
+            onChange={(event) => update({ description: event.target.value })}
+            placeholder="Explain exactly when the agent should use this function."
+          />
+        </div>
+      </div>
+
+      <Section title="JavaScript">
+        <div className="space-y-2">
+          <Label htmlFor={`${id}-code`}>Code</Label>
+          <Textarea
+            id={`${id}-code`}
+            className="min-h-80 font-mono text-xs"
+            value={value.code}
+            onChange={(event) => update({ code: event.target.value })}
+            placeholder="return { total: Number(dv.order_total) };"
+            spellCheck={false}
+          />
+        </div>
+      </Section>
+
+      <Section title="Store response fields as variables">
+        <KeyValueEditor
+          value={Object.entries(value.response_variables ?? {}).map(([key, path]) => ({ key, value: path }))}
+          onChange={(entries) => update({
+            response_variables: Object.fromEntries(entries.map(({ key, value }) => [key, value])),
+          })}
+          keyPlaceholder="dynamic_variable_name"
+          valuePlaceholder="result.path"
+        />
+      </Section>
+
+      <Section title="Conversation behavior">
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor={`${id}-timeout`}>Timeout (ms)</Label>
+            <Input
+              id={`${id}-timeout`}
+              type="number"
+              value={value.timeout_ms ?? 30000}
+              min={5000}
+              max={60000}
+              onChange={(event) => update({ timeout_ms: Number(event.target.value) })}
+            />
+          </div>
+          {([
+            { key: "enable_typing_sound", label: "Typing sound", description: "Play a typing sound while the code is running.", defaultChecked: false },
+            { key: "speak_during_execution", label: "Talk while running", description: "Say something while the code is running.", defaultChecked: false },
+            { key: "speak_after_execution", label: "Talk after action completed", description: "Continue speaking immediately after the code returns.", defaultChecked: true },
+          ] as const).map(({ key, label, description, defaultChecked }) => (
+            <React.Fragment key={key}>
+              <div className="flex items-start gap-3 rounded-lg border p-3">
+                <WebsiteCustomToggleSwitch
+                  id={`${id}-${key}`}
+                  label={label}
+                  aria-describedby={`${id}-${key}-help`}
+                  checked={value[key] ?? defaultChecked}
+                  onChange={(event) => update({ [key]: event.currentTarget.checked })}
+                />
+                <label htmlFor={`${id}-${key}`} className="grid flex-1 cursor-pointer gap-1 text-sm">
+                  <span className="font-medium">{label}</span>
+                  <span id={`${id}-${key}-help`} className="text-muted-foreground">{description}</span>
+                </label>
+              </div>
+              {key === "speak_during_execution" && value.speak_during_execution && (
+                <div className="grid gap-4 rounded-lg border bg-muted/20 p-4 sm:grid-cols-[10rem_1fr]">
+                  <div className="space-y-2">
+                    <Label htmlFor={`${id}-message-type`}>Message type</Label>
+                    <WebsiteCustomDropdown
+                      id={`${id}-message-type`}
+                      value={value.execution_message_type ?? "prompt"}
+                      onValueChange={(type) => {
+                        if (type === "prompt" || type === "static_text") update({ execution_message_type: type })
+                      }}
+                      options={[
+                        { value: "prompt", label: "Prompt" },
+                        { value: "static_text", label: "Static sentence" },
+                      ]}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor={`${id}-message`}>Message</Label>
+                    <Textarea
+                      id={`${id}-message`}
+                      value={value.execution_message_description ?? ""}
+                      onChange={(event) => update({ execution_message_description: event.target.value })}
+                      placeholder="Let me calculate that for you."
+                    />
+                  </div>
+                </div>
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+      </Section>
+    </div>
+  )
+}
 
 const TOOL_OPTIONS = [
   {
@@ -258,7 +627,15 @@ export function GeneralToolsEditor() {
 
           {draft && (
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-              <GeneralToolForm value={draft} onChange={setDraft} />
+              {draft.type === "end_call" ? (
+                <EndCallForm value={draft} onChange={setDraft} />
+              ) : draft.type === "agent_swap" ? (
+                <AgentSwapForm value={draft} onChange={setDraft} />
+              ) : draft.type === "code" ? (
+                <CodeToolForm value={draft} onChange={setDraft} />
+              ) : (
+                <GeneralToolForm value={draft} onChange={setDraft} />
+              )}
               {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
             </div>
           )}
