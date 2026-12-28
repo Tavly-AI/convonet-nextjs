@@ -40,6 +40,7 @@ export async function GET(req: NextRequest) {
 
             return {
                 voice_id: voice.voice_id,
+                public_owner_id: voice.public_owner_id,
                 name: voice.name,
                 preview_url: verified?.preview_url ?? voice.preview_url ?? null,
             }

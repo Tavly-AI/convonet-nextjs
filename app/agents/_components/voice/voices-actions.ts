@@ -26,9 +26,27 @@ export async function getWorkspaceVoices() {
 }
 
 // add custom voice
-export async function addVoiceToWorkspace(input: WorkspaceVoice) {
+export async function addVoiceToWorkspace(input: WorkspaceVoice & { public_owner_id?: string }) {
     const workspaceId = await getCurrentWorkspaceId()
     const voice = workspaceVoiceSchema.parse(input)
+
+    // ======================================================
+    // ================== ADD MY VOICES =====================
+    // ======================================================
+
+    if (voice.provider === "elevenlabs") {
+        const publicOwnerId = input.public_owner_id?.trim()
+        if (!publicOwnerId) { return { error: "Search for this voice again to add it to ElevenLabs." } as const }
+
+        const result = await addVoiceToElevenLabs_MyVoices({ publicOwnerId, voiceId: voice.voice_id, name: voice.name, })
+        if ("error" in result) return { error: result.error } as const
+        voice.voice_id = result.voiceId
+    }
+
+    // ======================================================
+    // ================== ADD MY VOICES END =================
+    // ======================================================
+
     const currentVoices = await getWorkspaceVoices()
     const nextVoices = [
         ...currentVoices.filter(
@@ -69,4 +87,36 @@ function parseWorkspaceVoices(value: Prisma.JsonValue | null | undefined): Works
         const result = workspaceVoiceSchema.safeParse(item)
         return result.success
     })
+}
+
+async function addVoiceToElevenLabs_MyVoices(input: { publicOwnerId: string, voiceId: string, name: string }) {
+    await getCurrentWorkspaceId()
+
+    const apiKey = process.env.ELEVENLABS_API_KEY
+    const fallback = "Could not add this voice to ElevenLabs My Voices."
+    if (!apiKey) return { error: fallback } as const
+
+    const { publicOwnerId, voiceId, name } = input
+    try {
+        const response = await fetch(
+            // https://elevenlabs.io/docs/api-reference/voices/voice-library/share
+            `https://api.elevenlabs.io/v1/voices/add/${encodeURIComponent(publicOwnerId)}/${encodeURIComponent(voiceId)}`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "xi-api-key": apiKey },
+                body: JSON.stringify({ new_name: name }),
+            }
+        )
+        const payload = await response.json()
+        if (!response.ok) {
+            const detail = payload?.detail
+            const message = typeof detail === "string" ? detail : detail?.message
+            return { error: typeof message === "string" ? message.trim() || fallback : fallback } as const
+        }
+
+        const voice = z.object({ voice_id: z.string().min(1) }).parse(payload)
+        return { voiceId: voice.voice_id } as const
+    } catch {
+        return { error: fallback } as const
+    }
 }

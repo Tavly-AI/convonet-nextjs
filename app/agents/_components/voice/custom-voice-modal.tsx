@@ -8,6 +8,7 @@ import {
   PlusIcon,
   SearchIcon,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -28,11 +29,13 @@ type VoiceSearchResult = {
   voice_id: string
   name: string
   preview_url: string | null
+  public_owner_id?: string
 }
 
 export function CustomVoiceModal({ provider, onVoiceAdded }: { provider: Provider, onVoiceAdded?: (voice: WorkspaceVoice) => void }) {
   const [query, setQuery] = React.useState("")
   const [voices, setVoices] = React.useState<VoiceSearchResult[]>([])
+  const [hasSearched, setHasSearched] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState("")
 
@@ -57,6 +60,7 @@ export function CustomVoiceModal({ provider, onVoiceAdded }: { provider: Provide
       const response = await fetch(`/api/search-voice?${params}`)
       if (!response.ok) throw new Error()
       setVoices(await response.json())
+      setHasSearched(true)
     } catch {
       setVoices([])
       setError("Could not search voices.")
@@ -96,10 +100,14 @@ export function CustomVoiceModal({ provider, onVoiceAdded }: { provider: Provide
 
     try {
       const addedVoice = await addVoiceToWorkspace({ ...voice, provider })
+      if ("error" in addedVoice) {
+        toast.error(addedVoice.error)
+        return
+      }
       setSavedVoiceId(voice.voice_id)
       onVoiceAdded?.(addedVoice)
     } catch {
-      setError("Could not add voice.")
+      toast.error("Could not add voice.")
     } finally {
       setSavingVoiceId(null)
     }
@@ -134,9 +142,8 @@ export function CustomVoiceModal({ provider, onVoiceAdded }: { provider: Provide
           </form>
 
           <div className="max-h-80 overflow-y-auto rounded-lg border">
-            {error ? (
-              <p className="p-4 text-sm text-destructive">{error}</p>
-            ) : voices.length ? (
+            {error && <p role="alert" className="p-4 text-sm text-destructive">{error}</p>}
+            {voices.length ? (
               voices.map((voice) => (
                 <div
                   key={voice.voice_id}
@@ -174,11 +181,11 @@ export function CustomVoiceModal({ provider, onVoiceAdded }: { provider: Provide
                   </Button>
                 </div>
               ))
-            ) : (
+            ) : !loading && !error ? (
               <p className="p-6 text-center text-sm text-muted-foreground">
-                Search for a voice to see results.
+                {hasSearched ? "No results." : "Search for a voice to see results."}
               </p>
-            )}
+            ) : null}
           </div>
         </div>
 
