@@ -44,6 +44,7 @@ const publishAgentVersionSchema = z.object({
 const createAgentSchema = z.object({
   name: z.string().trim().min(1, "Agent name is required.").max(200),
   config: z.record(z.string(), z.json()),
+  is_transfer_agent: z.boolean().default(false),
   channel: z.enum(["voice", "chat"]),
   llmConfig: z.record(z.string(), z.json()),
 })
@@ -52,6 +53,7 @@ type CreateAgentInput = {
   name: string
   config: Record<string, unknown>
   channel: AgentChannel
+  is_transfer_agent?: boolean
   llmConfig: Record<string, unknown>
 }
 
@@ -67,6 +69,7 @@ export async function createAgent(input: CreateAgentInput) {
       workspaceId,
       name: parsed.name,
       channel: parsed.channel,
+      is_transfer_agent: parsed.is_transfer_agent,
       config: parsed.config as Prisma.InputJsonObject,
       llmConfig: parsed.llmConfig as Prisma.InputJsonObject,
     },
@@ -86,6 +89,7 @@ export async function createConversationalFlowAgent(input: CreateAgentInput) {
       workspaceId,
       name: parsed.name,
       channel: parsed.channel,
+      is_transfer_agent: parsed.is_transfer_agent,
       config: parsed.config as Prisma.InputJsonObject,
       llmConfig: parsed.llmConfig as Prisma.InputJsonObject,
       conversationalFlow: {

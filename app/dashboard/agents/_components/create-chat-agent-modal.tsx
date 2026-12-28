@@ -22,6 +22,8 @@ import { AGENT_CHANNELS } from "@/lib/constants"
 
 import { CreateAgentButton } from "./create-agent-modal"
 
+type AgentType = "single_prompt" | "conversational_flow"
+
 export type CreateChatAgentModalProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -29,9 +31,8 @@ export type CreateChatAgentModalProps = {
 
 export function CreateChatAgentModal({ open, onOpenChange }: CreateChatAgentModalProps) {
   const router = useRouter()
-  const [agentType, setAgentType] = useState("single_prompt")
 
-  async function createAgent() {
+  async function createAgent(agentType: AgentType) {
     try {
       if (agentType === "conversational_flow") {
         const flow = await createConversationalFlowAgent({ name: "Untitled Agent", channel: AGENT_CHANNELS.CHAT, config: {}, llmConfig: {}, })
@@ -51,12 +52,40 @@ export function CreateChatAgentModal({ open, onOpenChange }: CreateChatAgentModa
   }
 
   return (
+    <CreateAgentTypeModal
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Create chat agent"
+      description="Choose an agent type."
+      onCreate={createAgent}
+    />
+  )
+}
+
+type CreateAgentTypeModalProps = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: string
+  description: string
+  onCreate: (agentType: AgentType) => Promise<void>
+}
+
+export function CreateAgentTypeModal({
+  open,
+  onOpenChange,
+  title,
+  description,
+  onCreate,
+}: CreateAgentTypeModalProps) {
+  const [agentType, setAgentType] = useState<AgentType>("single_prompt")
+
+  return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl overflow-hidden p-0">
         <DialogHeader className="shrink-0 border-b px-6 py-5">
-          <DialogTitle>Create chat agent</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="sr-only">
-            Choose an agent type.
+            {description}
           </DialogDescription>
         </DialogHeader>
 
@@ -115,7 +144,7 @@ export function CreateChatAgentModal({ open, onOpenChange }: CreateChatAgentModa
         </div>
 
         <DialogFooter className="shrink-0 border-t px-6 py-4">
-          <CreateAgentButton onCreate={createAgent} />
+          <CreateAgentButton onCreate={() => onCreate(agentType)} />
         </DialogFooter>
       </DialogContent>
     </Dialog >

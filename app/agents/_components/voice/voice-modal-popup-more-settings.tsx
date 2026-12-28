@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Slider } from "@/components/ui/slider"
 import { WebsiteCustomDropdown } from "@/components/custom/website-custom-dropdown"
+import { BILLING_GLOBAL_CONFIG_VALUES } from "@/app/dashboard/billing/_lib/billing-payment-config"
 import {
     getVoiceMoreSettings,
     VOICE_MODEL_MAP_MORE_SETTINGS,
@@ -36,7 +37,7 @@ function VoiceModelSettings({ provider }: { provider: Voice["provider"] | null }
 
     const available_models = Object.entries(VOICE_MODEL_MAP_MORE_SETTINGS)
         .filter(([id]) => agent_session_model_get_tts_provider(id) === provider)
-        .map(([value, label]) => ({ value, label }))
+        .map(([value, label]) => ({ value, label: `${label} ($${BILLING_GLOBAL_CONFIG_VALUES.tts[value as keyof typeof VOICE_MODEL_MAP_MORE_SETTINGS]}/min)`, }))
 
     return (
         <div>

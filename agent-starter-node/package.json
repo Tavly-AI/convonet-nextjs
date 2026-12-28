@@ -15,6 +15,7 @@
     "test": "vitest --run",
     "test:watch": "vitest",
     "dev": "AGENT_PORT=8081 node --import tsx src/main.ts dev",
+    "dev:log": ": > dev-log && npm run dev 2>&1 | LC_ALL=C awk '{ print; fflush(); gsub(sprintf(\"%c\", 27) \"[[][0-9;]*m\", \"\"); gsub(/\\t/, \"    \"); gsub(/[[:cntrl:]]/, \"\"); if (skip && /^[[:blank:]]/) next; skip = ($0 ~ /^[[][0-9:.]+[]] (INFO|DEBUG|WARN) /); print >> \"dev-log\"; fflush(\"dev-log\") }'",
     "start": "node dist/main.js start"
   },
   "engines": {

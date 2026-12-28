@@ -61,14 +61,15 @@ export default defineAgent({
   },
 });
 
-cli.runApp(
-  new ServerOptions({
-    agent: fileURLToPath(import.meta.url),
-    agentName: VOICE_RUNTIME_AGENT_NAME,
-    wsURL: LIVEKIT_URL_OPTIONS.DEFAULT,
-  }),
-);
-
+if (import.meta.main) {
+  cli.runApp(
+    new ServerOptions({
+      agent: fileURLToPath(import.meta.url),
+      agentName: VOICE_RUNTIME_AGENT_NAME,
+      wsURL: LIVEKIT_URL_OPTIONS.DEFAULT,
+    }),
+  );
+}
 
 
 // MISC STATIC CODE
@@ -83,7 +84,7 @@ async function createRuntimeAgent(agentId: string, agentConfig: RuntimeAgentConf
   return createSinglePromptAgentFromData(agentConfig)
 }
 
-function createSession({ llm, stt, tts }: VoiceStack, { channel, config }: RuntimeAgentConfig) {
+export function createSession({ llm, stt, tts }: VoiceStack, { channel, config }: RuntimeAgentConfig) {
   const isChat = channel === 'chat';
 
   return new voice.AgentSession({

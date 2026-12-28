@@ -269,6 +269,8 @@ model Agent {
   channel            String         @default("voice")
   config             Json
   llmConfig          Json
+  is_published       Boolean        @default(false)
+  is_transfer_agent  Boolean        @default(false)
   versions           AgentVersion[]
   simulations        AgentSimulation[]
   feedback           Feedback[]

@@ -51,6 +51,8 @@ export type TransferOption =
   | {
     type: "cold_transfer"
     cold_transfer_mode?: "sip_refer" | "sip_invite"
+    custom_on_hold_music_asset_id?: string
+    on_hold_music?: TransferHoldMusic
     show_transferee_as_caller?: boolean
     transfer_ring_duration_ms?: number
   }

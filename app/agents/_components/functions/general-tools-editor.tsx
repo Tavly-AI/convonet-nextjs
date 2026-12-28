@@ -42,6 +42,7 @@ import type {
   PressDigitTool,
   SendSMSTool,
   TransferCallTool,
+  TransferHandoffOption,
   TransferHoldMusic,
 } from "@/app/agents/_lib/functions/general-tools"
 import {
@@ -512,11 +513,10 @@ function validateTool(tool: GeneralTool, tools: GeneralTool[], editingIndex: num
       return "Transfer agent version is required for agentic warm transfer."
     }
     if (
-      tool.transfer_option.type !== "cold_transfer" &&
       tool.transfer_option.on_hold_music === "custom" &&
       !tool.transfer_option.custom_on_hold_music_asset_id?.trim()
     ) {
-      return "Hold music asset ID is required when custom hold music is selected."
+      return "A hold music file path is required when custom hold music is selected."
     }
   }
   if (tool.type === "agent_swap" && !tool.agent_id.trim()) {
@@ -929,8 +929,6 @@ function coerceTransferOption(option: Record<string, unknown>): TransferCallTool
   const type = option.type
 
   if (type === "warm_transfer") {
-    const threeWayMessage = String(option.three_way_message ?? "")
-    const whisperMessage = String(option.whisper_message ?? "")
     const legacyIvrOption = option.ivr_option as Record<string, unknown> | undefined
     const ivrOption =
       legacyIvrOption && typeof legacyIvrOption === "object"
@@ -950,12 +948,8 @@ function coerceTransferOption(option: Record<string, unknown>): TransferCallTool
       ivr_option: ivrOption,
       on_hold_music: coerceTransferHoldMusic(option.on_hold_music),
       opt_out_human_detection: Boolean(option.opt_out_human_detection ?? false),
-      private_handoff_option: whisperMessage
-        ? { type: "static_message", message: whisperMessage }
-        : null,
-      public_handoff_option: threeWayMessage
-        ? { type: "static_message", message: threeWayMessage }
-        : null,
+      private_handoff_option: coerceHandoffOption(option.private_handoff_option, option.whisper_message),
+      public_handoff_option: coerceHandoffOption(option.public_handoff_option, option.three_way_message),
       show_transferee_as_caller: Boolean(option.show_transferee_as_caller),
       transfer_ring_duration_ms: Number(option.transfer_ring_duration_ms ?? option.ring_duration_ms ?? 30000),
     }
@@ -964,7 +958,6 @@ function coerceTransferOption(option: Record<string, unknown>): TransferCallTool
   if (type === "agentic_warm_transfer") {
     const agenticConfig = option.agentic_transfer_config as Record<string, unknown> | undefined
     const transferAgent = agenticConfig?.transfer_agent as Record<string, unknown> | undefined
-    const threeWayMessage = String(option.three_way_message ?? "")
 
     return {
       type,
@@ -982,9 +975,7 @@ function coerceTransferOption(option: Record<string, unknown>): TransferCallTool
       custom_on_hold_music_asset_id: String(option.custom_on_hold_music_asset_id ?? ""),
       enable_bridge_audio_cue: Boolean(option.enable_bridge_audio_cue ?? option.three_way_ringtone ?? true),
       on_hold_music: coerceTransferHoldMusic(option.on_hold_music),
-      public_handoff_option: threeWayMessage
-        ? { type: "static_message", message: threeWayMessage }
-        : null,
+      public_handoff_option: coerceHandoffOption(option.public_handoff_option, option.three_way_message),
       show_transferee_as_caller: Boolean(option.show_transferee_as_caller),
       transfer_ring_duration_ms: Number(option.transfer_ring_duration_ms ?? option.ring_duration_ms ?? 30000),
     }
@@ -995,9 +986,25 @@ function coerceTransferOption(option: Record<string, unknown>): TransferCallTool
     cold_transfer_mode: option.cold_transfer_mode === "sip_refer" || option.sip_transfer_method === "refer"
       ? "sip_refer"
       : "sip_invite",
+    on_hold_music: coerceTransferHoldMusic(option.on_hold_music),
+    custom_on_hold_music_asset_id: String(option.custom_on_hold_music_asset_id ?? ""),
     show_transferee_as_caller: Boolean(option.show_transferee_as_caller),
     transfer_ring_duration_ms: Number(option.transfer_ring_duration_ms ?? option.ring_duration_ms ?? 30000),
   }
+}
+
+function coerceHandoffOption(value: unknown, legacyMessage: unknown): TransferHandoffOption | null {
+  if (typeof value === "object" && value !== null && "type" in value) {
+    if (value.type === "prompt" && "prompt" in value && typeof value.prompt === "string") {
+      return { type: "prompt", prompt: value.prompt }
+    }
+    if (value.type === "static_message" && "message" in value && typeof value.message === "string") {
+      return { type: "static_message", message: value.message }
+    }
+  }
+
+  const message = value === undefined ? String(legacyMessage ?? "") : ""
+  return message ? { type: "static_message", message } : null
 }
 
 function coerceTransferHoldMusic(value: unknown): TransferHoldMusic {
@@ -1067,6 +1074,8 @@ function normalizeTransferOption(option: TransferCallTool["transfer_option"]): T
     return {
       type: "cold_transfer",
       cold_transfer_mode: option.cold_transfer_mode ?? "sip_invite",
+      on_hold_music: option.on_hold_music ?? "ringtone",
+      custom_on_hold_music_asset_id: option.custom_on_hold_music_asset_id?.trim() ?? "",
       show_transferee_as_caller: option.show_transferee_as_caller ?? false,
       transfer_ring_duration_ms: option.transfer_ring_duration_ms ?? 30000,
     }
