@@ -52,20 +52,18 @@ import { fileURLToPath } from "url";
 
 // src/ingestion/configure-voice-statck-tts-node.ts
 import { Agent } from "@livekit/agents";
-import { TTS } from "@livekit/agents-plugin-elevenlabs";
 import { AudioFrame } from "@livekit/rtc-node";
-async function* custom_tts_node_setup(ctx, text, modelSettings) {
-  const stream = await Agent.default.ttsNode(ctx.agent, text, modelSettings);
-  if (!stream) return;
-  for await (const frame of stream) {
-    yield boostVolume(frame, ctx);
-  }
+function custom_tts_node_setup(volume = 1) {
+  return async function* (ctx, text, modelSettings) {
+    const stream = await Agent.default.ttsNode(ctx.agent, text, modelSettings);
+    if (!stream) return;
+    for await (const frame of stream) {
+      yield boost_deboost_volume(frame, volume);
+    }
+  };
 }
-function boostVolume(frame, ctx) {
-  if (!(ctx.agent.getActivityOrThrow().tts instanceof TTS)) return frame;
-  const { volume } = ctx.session.userData;
-  if (typeof volume !== "number" || !Number.isFinite(volume)) return frame;
-  const gain = Math.max(0, Math.min(2, volume));
+function boost_deboost_volume(frame, volume) {
+  const gain = Number.isFinite(volume) ? Math.max(0, Math.min(2, volume)) : 1;
   if (gain === 1) return frame;
   const data = frame.data.map((sample) => Math.max(-32768, Math.min(32767, Math.round(sample * gain))));
   return new AudioFrame(data, frame.sampleRate, frame.channels, frame.samplesPerChannel, frame.userdata);
@@ -11086,8 +11084,7 @@ async function createVoiceStack(agentId, agentConfig) {
       voice: voice_updated.voice_id,
       language: languages.cartesia,
       modelOptions: {
-        speed: agentConfig.config.voice_speed ?? 1,
-        volume: agentConfig.config.volume ?? 1
+        speed: agentConfig.config.voice_speed ?? 1
       }
     });
   } else if (voice_updated?.provider === "elevenlabs") {
@@ -11156,17 +11153,15 @@ function formatModelId(model) {
   return model.trim().replace(/\s+/g, "-");
 }
 function resolve_elevenlabs_temperature(voiceTemperature = 1) {
-  const boundedVoiceTemperature = Number.isFinite(voiceTemperature) ? Math.max(0.05, Math.min(2, voiceTemperature)) : 1;
-  const temperatureOffset = boundedVoiceTemperature - 1;
+  const temperature = Number.isFinite(voiceTemperature) ? Math.max(0, Math.min(2, voiceTemperature)) : 1;
   return {
-    // Minimum stability is 0.5. Maximum stability is 0.975.
-    stability: Math.max(0.5, 0.5 - temperatureOffset * 0.5),
+    // Minimum stability is 0.0 Maximum stability is 1.
+    stability: 1 - temperature / 2,
     similarity_boost: 0.75
-    // static for now
   };
 }
 function resolve_elevenlabs_speed(voiceSpeed = 1) {
-  return Number.isFinite(voiceSpeed) ? Math.max(0.7, Math.min(1.2, voiceSpeed)) : 1;
+  return Number.isFinite(voiceSpeed) ? Math.max(0.8, Math.min(1.2, voiceSpeed)) : 1;
 }
 
 // src/agent-config/general-tools/call-transfer.ts
@@ -11356,6 +11351,12 @@ async function coldTransfer_SIP_INVITE({ api, session, room, roomName, callerIde
     session.output.setAudioEnabled(outputWasEnabled);
     throw error;
   }
+  const closeOnHangup_after_either_party_leaves = ({ identity }) => {
+    if (identity !== callerIdentity && identity !== participantIdentity) return;
+    room.off(RoomEvent.ParticipantDisconnected, closeOnHangup_after_either_party_leaves);
+    void api.room.deleteRoom(roomName).catch(console.error);
+  };
+  room.on(RoomEvent.ParticipantDisconnected, closeOnHangup_after_either_party_leaves);
   session.shutdown({ drain: false });
 }
 function resolveWarmTransferHoldAudio(music = "ringtone", customUrl) {
@@ -11467,7 +11468,7 @@ async function executeAgenticWarmTransfer(config, session) {
     callerLeft.signal.throwIfAborted();
     const callerContext = session.chatCtx.items.filter((item) => item.type === "message").filter((item) => item.role === "user").map((item) => item.textContent?.replace(/\s+/g, " ").trim()).filter((text) => text && text.length >= 12).at(-1)?.slice(0, 160);
     const agent = Agent2.create({
-      ttsNode: custom_tts_node_setup,
+      ttsNode: custom_tts_node_setup(transferAgentConfig.config.volume),
       instructions: [
         "You are an AI agent consulting privately with the person who answered the transfer call.",
         "Brief them on the relevant caller context.",
@@ -12149,7 +12150,7 @@ function getSafetyGuardrailInstructions(agentConfig) {
 // src/single-prompt/single-prompt-runtime.ts
 function createSinglePromptAgentFromData(agentConfig) {
   return Agent4.create({
-    ttsNode: custom_tts_node_setup,
+    ttsNode: custom_tts_node_setup(agentConfig.config.volume),
     instructions: dedent2` 
             ${agentConfig.llmConfig.generalPrompt.trim() || DEFAULT_GENERAL_PROMPT}
             ${getHandbookInstructions(agentConfig)}
@@ -12182,7 +12183,7 @@ function createConversationalFlowAgentFromData(nodes, agentConfig) {
       throw new Error(`Flow node ${id} has unsupported type: ${node.type}`);
     }
     return Agent5.create({
-      ttsNode: custom_tts_node_setup,
+      ttsNode: custom_tts_node_setup(agentConfig.config.volume),
       instructions: `
                 ${agentConfig.llmConfig.generalPrompt.trim() || "You are a helpful voice assistant."}
 

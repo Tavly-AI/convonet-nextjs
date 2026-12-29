@@ -96,7 +96,6 @@ export async function createVoiceStack(agentId: string, agentConfig: RuntimeAgen
             language: languages.cartesia,
             modelOptions: {
                 speed: agentConfig.config.voice_speed ?? 1,
-                volume: agentConfig.config.volume ?? 1,
             },
         });
     } else if (voice_updated?.provider === "elevenlabs") {
@@ -201,20 +200,17 @@ function formatModelId(model: string): string {
 
 // https://elevenlabs.io/docs/api-reference/voices/settings/get-default
 function resolve_elevenlabs_temperature(voiceTemperature = 1) {
-    // Minimum voice temperature is 0.05. Maximum voice temperature is 2.
-    const boundedVoiceTemperature = Number.isFinite(voiceTemperature) ? Math.max(0.05, Math.min(2, voiceTemperature)) : 1;
-    // Higher temperatures allow more variation while 1 preserves the existing settings.
-    const temperatureOffset = boundedVoiceTemperature - 1;
+    // Voice temperature ranges from 0 to 2 and defaults to 1.
+    const temperature = Number.isFinite(voiceTemperature) ? Math.max(0, Math.min(2, voiceTemperature)) : 1;
 
     return {
-        // Minimum stability is 0.5. Maximum stability is 0.975.
-        stability: Math.max(0.5, 0.5 - temperatureOffset * 0.5),
-
-        similarity_boost: 0.75, // static for now
+        // Minimum stability is 0.0 Maximum stability is 1.
+        stability: 1 - temperature / 2,
+        similarity_boost: 0.75,
     };
 }
 
 function resolve_elevenlabs_speed(voiceSpeed = 1) {
-    // Minimum speed is 0.7. Maximum speed is 1.2.
-    return Number.isFinite(voiceSpeed) ? Math.max(0.7, Math.min(1.2, voiceSpeed)) : 1;
+    // ElevenLabs speed ranges from 0.8 to 1.2 and defaults to 1.
+    return Number.isFinite(voiceSpeed) ? Math.max(0.8, Math.min(1.2, voiceSpeed)) : 1;
 }

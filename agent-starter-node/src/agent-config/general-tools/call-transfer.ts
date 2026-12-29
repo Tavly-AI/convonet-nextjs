@@ -237,6 +237,14 @@ async function coldTransfer_SIP_INVITE({ api, session, room, roomName, callerIde
     throw error;
   }
 
+  const closeOnHangup_after_either_party_leaves = ({ identity }: { identity: string }) => {
+    if (identity !== callerIdentity && identity !== participantIdentity) return;
+
+    room.off(RoomEvent.ParticipantDisconnected, closeOnHangup_after_either_party_leaves);
+    void api.room.deleteRoom(roomName).catch(console.error);
+  };
+
+  room.on(RoomEvent.ParticipantDisconnected, closeOnHangup_after_either_party_leaves);
   session.shutdown({ drain: false });
 }
 
@@ -371,7 +379,7 @@ async function executeAgenticWarmTransfer(config: TransferCallTool, session: voi
     const callerContext = session.chatCtx.items.filter((item) => item.type === 'message').filter((item) => item.role === 'user').map((item) => item.textContent?.replace(/\s+/g, ' ').trim()).filter((text) => text && text.length >= 12).at(-1)?.slice(0, 160);
 
     const agent = Agent.create({
-      ttsNode: custom_tts_node_setup,
+      ttsNode: custom_tts_node_setup(transferAgentConfig.config.volume),
       instructions: [
         'You are an AI agent consulting privately with the person who answered the transfer call.',
         'Brief them on the relevant caller context.',

@@ -80,9 +80,8 @@ export async function POST(request: Request) {
 async function livekit_webhook_get_participant_left_to_calculate_duration(event: WebhookEvent) {
     const { participant, room } = event
     if (event.event !== "participant_left" || !room?.name || !participant) return
-    const { identity, kind, attributes } = participant
-    const isOriginalParticipant = kind === ParticipantInfo_Kind.SIP ? identity.startsWith("outbound-") || Boolean(attributes["sip.ruleID"]) : identity.startsWith("user-")
-    if (!isOriginalParticipant) return
+
+    if (!check_for_real_first_human_participant(participant)) return
 
     const joinedAtMs = participant.joinedAtMs || participant.joinedAt * BigInt(1000)
     const durationMs = event.createdAt * BigInt(1000) - joinedAtMs
@@ -95,6 +94,8 @@ async function livekit_webhook_get_participant_left_to_calculate_duration(event:
 }
 
 function deriveCallStatus(event: WebhookEvent): NonNullable<CallRecordDatabaseData["call_status"]> | null {
+
+    if (event.event.startsWith("participant_") && event.participant && !check_for_real_first_human_participant(event.participant)) return null
 
     // https://docs.livekit.io/intro/basics/rooms-participants-tracks/webhooks-events/#webhook-events
     if (event.event === "room_started") return "ongoing"
@@ -114,7 +115,7 @@ function deriveCallStatus(event: WebhookEvent): NonNullable<CallRecordDatabaseDa
 
 // https://github.com/livekit/node-sdks/blob/7af545433d9b923eb496da4274f65e122d44ef40/packages/livekit-rtc/src/participant.ts#L131
 function deriveDisconnectReason(event: WebhookEvent): NonNullable<CallRecordDatabaseData["disconnection_reason"]> | null {
-    if (event.event !== "participant_left" || !event.participant) return null
+    if (event.event !== "participant_left" || !event.participant || !check_for_real_first_human_participant(event.participant)) return null
 
     switch (event.participant.disconnectReason) {
         // case DisconnectReason.CLIENT_INITIATED:
@@ -164,4 +165,9 @@ async function handle_CallRecord_update_db_egress_startedAt_action(event: Webhoo
     console.info("LiveKit egress active update", { egressId, roomName, activeAtMs: activeAtMs === null ? null : Number(activeAtMs), })
 
     return true
+}
+
+function check_for_real_first_human_participant(participant: NonNullable<WebhookEvent["participant"]>): boolean {
+    const { identity, kind, attributes } = participant
+    return kind === ParticipantInfo_Kind.SIP ? identity.startsWith("outbound-") || Boolean(attributes["sip.ruleID"]) : identity.startsWith("user-")
 }

@@ -23,7 +23,7 @@ export function createConversationalFlowAgentFromData(nodes: FlowNode[], agentCo
         }
 
         return Agent.create({
-            ttsNode: custom_tts_node_setup,
+            ttsNode: custom_tts_node_setup(agentConfig.config.volume),
             instructions: `
                 ${agentConfig.llmConfig.generalPrompt.trim() || "You are a helpful voice assistant."}\n\n
                 ${getHandbookInstructions(agentConfig)}

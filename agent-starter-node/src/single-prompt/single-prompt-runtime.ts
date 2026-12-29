@@ -7,7 +7,7 @@ import { getSafetyGuardrailInstructions } from '../agent-config/security-fallbac
 
 export function createSinglePromptAgentFromData(agentConfig: RuntimeAgentConfig): Agent {
     return Agent.create({
-        ttsNode: custom_tts_node_setup,
+        ttsNode: custom_tts_node_setup(agentConfig.config.volume),
         instructions: dedent` 
             ${agentConfig.llmConfig.generalPrompt.trim() || DEFAULT_GENERAL_PROMPT}
             ${getHandbookInstructions(agentConfig)}

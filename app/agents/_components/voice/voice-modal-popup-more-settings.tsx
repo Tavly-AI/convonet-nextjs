@@ -37,7 +37,7 @@ function VoiceModelSettings({ provider }: { provider: Voice["provider"] | null }
 
     const available_models = Object.entries(VOICE_MODEL_MAP_MORE_SETTINGS)
         .filter(([id]) => agent_session_model_get_tts_provider(id) === provider)
-        .map(([value, label]) => ({ value, label: `${label} ($${BILLING_GLOBAL_CONFIG_VALUES.tts[value as keyof typeof VOICE_MODEL_MAP_MORE_SETTINGS]}/min)`, }))
+        .map(([value, label]) => ({ value, label, description: `$${BILLING_GLOBAL_CONFIG_VALUES.tts[value as keyof typeof VOICE_MODEL_MAP_MORE_SETTINGS]}/min`, }))
 
     return (
         <div>
