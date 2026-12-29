@@ -99,7 +99,7 @@ function deriveAgentDisconnectReason(report: LiveKitSessionReportPayload["report
 
   // manual reasons appended in events[] in sessionReport
   const manualClose = report.events.findLast(event => event?.type === "close" && (
-    event.reason === "inactivity" || event.reason === "voicemail_reached" || event.reason === "ivr_reached"
+    event.reason === "inactivity" || event.reason === "voicemail_reached" || event.reason === "ivr_reached" || event.reason === "call_transfer" || event.reason === "transfer_bridged" || event.reason === "transfer_cancelled"
   ))
   if (manualClose) return manualClose.reason
 

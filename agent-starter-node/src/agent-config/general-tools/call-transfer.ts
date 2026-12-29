@@ -4,6 +4,7 @@ import { Agent, audioFramesFromFile, Future, getJobContext, ToolFlag, ToolResult
 import { AudioSource, LocalAudioTrack, ParticipantKind, Room, RoomEvent, TrackPublishOptions } from '@livekit/rtc-node';
 import { LiveKitAPI, type TransferSipParticipantOptions } from 'livekit-server-sdk';
 import type { TransferCallTool } from '../../../../app/agents/_lib/functions/general-tools.ts';
+import { reportCloseEvents } from '../../data-hooks/main.ts';
 import { type RuntimeAgentConfig, getAgentConfig } from '../../ingestion/get-agent-config.ts';
 import { webhook_global_level_webhooks_transfer_action } from '../../webhooks/agent-and-global-webhook-handler.ts';
 import { resolve } from 'node:path';
@@ -173,7 +174,9 @@ async function executeColdTransfer(config: TransferCallTool, session: voice.Agen
       holdPlayer.play(holdAudio, true);
     }
 
-    if (config.transfer_option.cold_transfer_mode === 'sip_refer') { await coldTransfer_SIP_REFER(api, room.name, sipCaller.identity, destination, dialOptions); }
+    if (config.transfer_option.cold_transfer_mode === 'sip_refer') {
+      await coldTransfer_SIP_REFER(api, room.name, sipCaller.identity, destination, dialOptions, session);
+    }
 
     if (config.transfer_option.cold_transfer_mode === 'sip_invite') {
       const phoneNumber = sipCaller.attributes['sip.trunkPhoneNumber'];
@@ -195,8 +198,9 @@ async function executeColdTransfer(config: TransferCallTool, session: voice.Agen
 }
 
 
-async function coldTransfer_SIP_REFER(api: LiveKitAPI, roomName: string, callerIdentity: string, destination: string, dialOptions: TransferSipParticipantOptions,): Promise<void> {
+async function coldTransfer_SIP_REFER(api: LiveKitAPI, roomName: string, callerIdentity: string, destination: string, dialOptions: TransferSipParticipantOptions, session: voice.AgentSession,): Promise<void> {
   await api.sip.transferSipParticipant(roomName, callerIdentity, destination, dialOptions);
+  reportCloseEvents.get(session)?.push(voice.createCloseEvent('call_transfer'));
 }
 
 async function coldTransfer_SIP_INVITE_get_outbound_trunk(phoneNumber: string,): Promise<string | null> {
@@ -245,6 +249,7 @@ async function coldTransfer_SIP_INVITE({ api, session, room, roomName, callerIde
   };
 
   room.on(RoomEvent.ParticipantDisconnected, closeOnHangup_after_either_party_leaves);
+  reportCloseEvents.get(session)?.push(voice.createCloseEvent('call_transfer'));
   session.shutdown({ drain: false });
 }
 
@@ -306,6 +311,7 @@ async function executeWarmTransfer(config: TransferCallTool, session: voice.Agen
 
     await task.run();
     if (option.enable_bridge_audio_cue ?? true) { await playBridgeAudioCue(room).catch((error: unknown) => console.warn('Bridge audio cue failed.', error)); }
+    reportCloseEvents.get(session)?.push(voice.createCloseEvent('transfer_bridged'));
     session.shutdown({ drain: false });
 
     return 'The caller is now connected to the human agent.';
@@ -513,6 +519,7 @@ async function executeAgenticWarmTransfer(config: TransferCallTool, session: voi
 
     // If the human was successfully moved into the caller’s room, shut down the caller’s AI immediately, dropping any queued speech. Otherwise, if the caller was put on hold and is still connected, restore the AI’s audio and transcription settings so it can resume the conversation.
     if (bridged) {
+      reportCloseEvents.get(session)?.push(voice.createCloseEvent('transfer_bridged'));
       session.shutdown({ drain: false });
     } else if (callerOnHold && !callerLeft.signal.aborted) {
       session.input.setAudioEnabled(restoreAudio.input);

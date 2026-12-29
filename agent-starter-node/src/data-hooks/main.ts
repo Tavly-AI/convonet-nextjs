@@ -119,11 +119,15 @@ function webhook_global_level_webhooks_transcript_updated_client({ ctx, session,
 // ================ HANDLE CLOSE AND ERROR EVENTS ===============
 // ==============================================================
 
+// reportCloseEvents.get(session)?.push(voice.createCloseEvent('call_transfer'));
+// session.shutdown({ drain: false, reason: 'ivr_reached' satisfies CallRecordDisconnectionReason });
+export const reportCloseEvents = new WeakMap<voice.AgentSession, SessionReport['events']>();
 
 export function registerSessionCloseAndErrorEvents(ctx: JobContext, session: voice.AgentSession,): SessionReport['events'] {
 
     // add manual disconnect-reason from agent-code to events[] in sessionReport
     const closeEvents: SessionReport['events'] = [];
+    reportCloseEvents.set(session, closeEvents);
 
     registerSessionCloseEvents(session, closeEvents);
     registerSessionErrorEvents(ctx, session, closeEvents);
