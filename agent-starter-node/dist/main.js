@@ -471,8 +471,11 @@ import { Agent as Agent2, audioFramesFromFile, Future, getJobContext as getJobCo
 import { AudioSource, LocalAudioTrack, ParticipantKind, Room, RoomEvent, TrackPublishOptions } from "@livekit/rtc-node";
 import { LiveKitAPI } from "livekit-server-sdk";
 
+// src/data-hooks/main.ts
+import { voice as voice2 } from "@livekit/agents";
+
 // src/webhooks/agent-and-global-webhook-handler.ts
-import { getJobContext as getJobContext2, voice as voice2 } from "@livekit/agents";
+import { getJobContext as getJobContext2, voice } from "@livekit/agents";
 
 // ../app/api/livekit/sessionReport/helper-functions.ts
 function checkIsSessionReportPayload(value) {
@@ -509,128 +512,6 @@ function deriveTranscript(chatHistory) {
     transcript_object: messages,
     transcript_with_tool_calls: timeline
   };
-}
-
-// src/data-hooks/main.ts
-import { voice } from "@livekit/agents";
-function registerSessionDataHooks({ ctx, session, agentConfig, closeEvents = [] }) {
-  const callType = deriveCallType(ctx);
-  const { fromNumber, toNumber } = derivePhoneNumbers(ctx, callType);
-  webhook_global_level_webhooks_transcript_updated_client({ ctx, session, agentConfig }, callType);
-  ctx.addShutdownCallback(async () => {
-    try {
-      const report = ctx.makeSessionReport(session);
-      const ended = agentConfig.channel === "chat" ? await webhook_global_level_webhooks_chat_ended_action(report, agentConfig.id, agentConfig) : await webhook_global_level_webhooks_call_ended_action({ report, agentId: agentConfig.id, agentConfig, callType, fromNumber, toNumber });
-      const reportJson = voice.sessionReportToJSON({ ...report, events: [.../* @__PURE__ */ new Set([...report.events, ...closeEvents])] });
-      const result = await sendSessionReport(reportJson, agentConfig.id, ctx, callType, fromNumber, toNumber);
-      if (ended && result?.derived_call_analysis) {
-        await webhook_global_level_webhooks_analyzed_action(agentConfig, ended, result.derived_call_analysis);
-      }
-    } catch (error) {
-      console.error("Failed to send LiveKit session report to Next.js", error);
-    }
-  });
-}
-async function sendSessionReport(report, agentId, ctx, callType, fromNumber, toNumber) {
-  const baseUrl = process.env.NEXTJS_APP_URL;
-  if (!baseUrl) {
-    console.warn("Observability report was not sent because NEXTJS_APP_URL is missing.");
-    return;
-  }
-  console.info("Sending session report to Next.js", { jobId: ctx.job.id, room: ctx.room.name });
-  const response = await fetch(`${baseUrl}/api/livekit/sessionReport`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ agentId, report, callType, fromNumber, toNumber })
-  });
-  console.info("Session report response from Next.js", { jobId: ctx.job.id, status: response.status });
-  if (!response.ok) {
-    throw new Error(`Observability ingestion failed (${response.status}): ${await response.text()}`);
-  }
-  return await response.json();
-}
-function deriveCallType(ctx) {
-  const roomName = ctx.room.name || ctx.job.room?.name;
-  if (roomName?.startsWith("inbound-")) return "inbound";
-  if (roomName?.startsWith("outbound-")) return "outbound";
-  const participant = [...ctx.room.remoteParticipants.values()].find((p) => p.attributes["sip.callID"] !== void 0);
-  if (!participant) {
-    return "webrtc";
-  }
-  return participant.attributes["sip.ruleID"] ? "inbound" : "outbound";
-}
-function derivePhoneNumbers(ctx, callType) {
-  if (callType === "webrtc") {
-    return { fromNumber: null, toNumber: null };
-  }
-  const participant = [...ctx.room.remoteParticipants.values()].find((p) => p.attributes["sip.callID"] !== void 0);
-  if (!participant) {
-    return { fromNumber: null, toNumber: null };
-  }
-  const phoneNumber = participant.attributes["sip.phoneNumber"] || null;
-  const trunkPhoneNumber = participant.attributes["sip.trunkPhoneNumber"] || null;
-  if (callType === "inbound") {
-    return { fromNumber: phoneNumber, toNumber: trunkPhoneNumber };
-  }
-  return { fromNumber: trunkPhoneNumber, toNumber: phoneNumber };
-}
-function webhook_global_level_webhooks_transcript_updated_client({ ctx, session, agentConfig }, callType) {
-  const startedAt = session._startedAt ?? Date.now();
-  session.on(voice.AgentSessionEventTypes.ConversationItemAdded, ({ item, createdAt }) => {
-    if (item.type !== "message" || item.role !== "user" && item.role !== "assistant") return;
-    const report = voice.createSessionReport({
-      jobId: ctx.job.id,
-      roomId: ctx.job.room?.sid ?? "",
-      room: ctx.room.name ?? "",
-      options: session.sessionOptions,
-      events: [],
-      chatHistory: session.history.copy(),
-      startedAt,
-      timestamp: createdAt
-    });
-    void webhook_global_level_webhooks_transcript_updated_action(report, agentConfig, callType, "ongoing");
-  });
-}
-function registerSessionCloseAndErrorEvents(ctx, session) {
-  const closeEvents = [];
-  registerSessionCloseEvents(session, closeEvents);
-  registerSessionErrorEvents(ctx, session, closeEvents);
-  return closeEvents;
-}
-function registerSessionCloseEvents(session, closeEvents) {
-  const close = {
-    sdk_reasons: [
-      "error",
-      "job_shutdown",
-      "participant_disconnected",
-      "user_initiated"
-    ],
-    custom_reasons_used_by_your_app: [
-      "inactivity",
-      "voicemail_reached",
-      "ivr_reached"
-    ],
-    error: null
-  };
-  session.once(voice.AgentSessionEventTypes.Close, (event) => {
-    closeEvents.push(event);
-  });
-}
-function registerSessionErrorEvents(ctx, session, closeEvents) {
-  const error = {
-    types: [
-      "tts_error",
-      "llm_error",
-      "stt_error",
-      "realtime_model_error",
-      "interruption_detection_error"
-    ],
-    recoverable: [true, false]
-  };
-  session.once(voice.AgentSessionEventTypes.Error, (event) => {
-    closeEvents.push(event);
-    void ctx.deleteRoom().finally(() => ctx.shutdown(event.error.type));
-  });
 }
 
 // src/webhooks/agent-and-global-webhook-handler.ts
@@ -680,7 +561,7 @@ async function webhook_global_level_webhooks_call_ended_action({ report, agentId
       callType: callType ?? "webrtc",
       fromNumber,
       toNumber,
-      report: voice2.sessionReportToJSON(report)
+      report: voice.sessionReportToJSON(report)
     };
     if (!checkIsSessionReportPayload(sessionReport)) {
       throw new Error("Invalid LiveKit session report");
@@ -718,7 +599,7 @@ async function webhook_global_level_webhooks_transcript_updated_action(report, a
     const sessionReport = {
       agentId: agentConfig.id,
       callType,
-      report: voice2.sessionReportToJSON(report)
+      report: voice.sessionReportToJSON(report)
     };
     if (!checkIsSessionReportPayload(sessionReport)) {
       throw new Error("Invalid LiveKit session report");
@@ -802,7 +683,7 @@ async function webhook_global_level_webhooks_chat_ended_action(report, agentId, 
       callType: "webrtc",
       fromNumber: null,
       toNumber: null,
-      report: voice2.sessionReportToJSON(report)
+      report: voice.sessionReportToJSON(report)
     };
     if (!checkIsSessionReportPayload(sessionReport)) {
       throw new Error("Invalid LiveKit session report");
@@ -890,6 +771,129 @@ async function sendWebhook(agentConfig, payload) {
   if (!response.ok) {
     throw new Error(`Webhook ${payload.event} failed: HTTP ${response.status}`);
   }
+}
+
+// src/data-hooks/main.ts
+function registerSessionDataHooks({ ctx, session, agentConfig, closeEvents = [] }) {
+  const callType = deriveCallType(ctx);
+  const { fromNumber, toNumber } = derivePhoneNumbers(ctx, callType);
+  webhook_global_level_webhooks_transcript_updated_client({ ctx, session, agentConfig }, callType);
+  ctx.addShutdownCallback(async () => {
+    try {
+      const report = ctx.makeSessionReport(session);
+      const ended = agentConfig.channel === "chat" ? await webhook_global_level_webhooks_chat_ended_action(report, agentConfig.id, agentConfig) : await webhook_global_level_webhooks_call_ended_action({ report, agentId: agentConfig.id, agentConfig, callType, fromNumber, toNumber });
+      const reportJson = voice2.sessionReportToJSON({ ...report, events: [.../* @__PURE__ */ new Set([...report.events, ...closeEvents])] });
+      const result = await sendSessionReport(reportJson, agentConfig.id, ctx, callType, fromNumber, toNumber);
+      if (ended && result?.derived_call_analysis) {
+        await webhook_global_level_webhooks_analyzed_action(agentConfig, ended, result.derived_call_analysis);
+      }
+    } catch (error) {
+      console.error("Failed to send LiveKit session report to Next.js", error);
+    }
+  });
+}
+async function sendSessionReport(report, agentId, ctx, callType, fromNumber, toNumber) {
+  const baseUrl = process.env.NEXTJS_APP_URL;
+  if (!baseUrl) {
+    console.warn("Observability report was not sent because NEXTJS_APP_URL is missing.");
+    return;
+  }
+  console.info("Sending session report to Next.js", { jobId: ctx.job.id, room: ctx.room.name });
+  const response = await fetch(`${baseUrl}/api/livekit/sessionReport`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ agentId, report, callType, fromNumber, toNumber })
+  });
+  console.info("Session report response from Next.js", { jobId: ctx.job.id, status: response.status });
+  if (!response.ok) {
+    throw new Error(`Observability ingestion failed (${response.status}): ${await response.text()}`);
+  }
+  return await response.json();
+}
+function deriveCallType(ctx) {
+  const roomName = ctx.room.name || ctx.job.room?.name;
+  if (roomName?.startsWith("inbound-")) return "inbound";
+  if (roomName?.startsWith("outbound-")) return "outbound";
+  const participant = [...ctx.room.remoteParticipants.values()].find((p) => p.attributes["sip.callID"] !== void 0);
+  if (!participant) {
+    return "webrtc";
+  }
+  return participant.attributes["sip.ruleID"] ? "inbound" : "outbound";
+}
+function derivePhoneNumbers(ctx, callType) {
+  if (callType === "webrtc") {
+    return { fromNumber: null, toNumber: null };
+  }
+  const participant = [...ctx.room.remoteParticipants.values()].find((p) => p.attributes["sip.callID"] !== void 0);
+  if (!participant) {
+    return { fromNumber: null, toNumber: null };
+  }
+  const phoneNumber = participant.attributes["sip.phoneNumber"] || null;
+  const trunkPhoneNumber = participant.attributes["sip.trunkPhoneNumber"] || null;
+  if (callType === "inbound") {
+    return { fromNumber: phoneNumber, toNumber: trunkPhoneNumber };
+  }
+  return { fromNumber: trunkPhoneNumber, toNumber: phoneNumber };
+}
+function webhook_global_level_webhooks_transcript_updated_client({ ctx, session, agentConfig }, callType) {
+  const startedAt = session._startedAt ?? Date.now();
+  session.on(voice2.AgentSessionEventTypes.ConversationItemAdded, ({ item, createdAt }) => {
+    if (item.type !== "message" || item.role !== "user" && item.role !== "assistant") return;
+    const report = voice2.createSessionReport({
+      jobId: ctx.job.id,
+      roomId: ctx.job.room?.sid ?? "",
+      room: ctx.room.name ?? "",
+      options: session.sessionOptions,
+      events: [],
+      chatHistory: session.history.copy(),
+      startedAt,
+      timestamp: createdAt
+    });
+    void webhook_global_level_webhooks_transcript_updated_action(report, agentConfig, callType, "ongoing");
+  });
+}
+var reportCloseEvents = /* @__PURE__ */ new WeakMap();
+function registerSessionCloseAndErrorEvents(ctx, session) {
+  const closeEvents = [];
+  reportCloseEvents.set(session, closeEvents);
+  registerSessionCloseEvents(session, closeEvents);
+  registerSessionErrorEvents(ctx, session, closeEvents);
+  return closeEvents;
+}
+function registerSessionCloseEvents(session, closeEvents) {
+  const close = {
+    sdk_reasons: [
+      "error",
+      "job_shutdown",
+      "participant_disconnected",
+      "user_initiated"
+    ],
+    custom_reasons_used_by_your_app: [
+      "inactivity",
+      "voicemail_reached",
+      "ivr_reached"
+    ],
+    error: null
+  };
+  session.once(voice2.AgentSessionEventTypes.Close, (event) => {
+    closeEvents.push(event);
+  });
+}
+function registerSessionErrorEvents(ctx, session, closeEvents) {
+  const error = {
+    types: [
+      "tts_error",
+      "llm_error",
+      "stt_error",
+      "realtime_model_error",
+      "interruption_detection_error"
+    ],
+    recoverable: [true, false]
+  };
+  session.once(voice2.AgentSessionEventTypes.Error, (event) => {
+    closeEvents.push(event);
+    void ctx.deleteRoom().finally(() => ctx.shutdown(event.error.type));
+  });
 }
 
 // src/agent-config/general-tools/call-transfer.ts
@@ -11295,7 +11299,7 @@ async function executeColdTransfer(config, session) {
       holdPlayer.play(holdAudio, true);
     }
     if (config.transfer_option.cold_transfer_mode === "sip_refer") {
-      await coldTransfer_SIP_REFER(api, room.name, sipCaller.identity, destination, dialOptions);
+      await coldTransfer_SIP_REFER(api, room.name, sipCaller.identity, destination, dialOptions, session);
     }
     if (config.transfer_option.cold_transfer_mode === "sip_invite") {
       const phoneNumber = sipCaller.attributes["sip.trunkPhoneNumber"];
@@ -11312,8 +11316,9 @@ async function executeColdTransfer(config, session) {
     if (holdPlayer) await holdPlayer.close().catch(console.error);
   }
 }
-async function coldTransfer_SIP_REFER(api, roomName, callerIdentity, destination, dialOptions) {
+async function coldTransfer_SIP_REFER(api, roomName, callerIdentity, destination, dialOptions, session) {
   await api.sip.transferSipParticipant(roomName, callerIdentity, destination, dialOptions);
+  reportCloseEvents.get(session)?.push(voice3.createCloseEvent("call_transfer"));
 }
 async function coldTransfer_SIP_INVITE_get_outbound_trunk(phoneNumber) {
   const baseUrl = process.env.NEXTJS_APP_URL;
@@ -11357,6 +11362,7 @@ async function coldTransfer_SIP_INVITE({ api, session, room, roomName, callerIde
     void api.room.deleteRoom(roomName).catch(console.error);
   };
   room.on(RoomEvent.ParticipantDisconnected, closeOnHangup_after_either_party_leaves);
+  reportCloseEvents.get(session)?.push(voice3.createCloseEvent("call_transfer"));
   session.shutdown({ drain: false });
 }
 function resolveWarmTransferHoldAudio(music = "ringtone", customUrl) {
@@ -11406,6 +11412,7 @@ async function executeWarmTransfer(config, session) {
     if (option.enable_bridge_audio_cue ?? true) {
       await playBridgeAudioCue(room).catch((error) => console.warn("Bridge audio cue failed.", error));
     }
+    reportCloseEvents.get(session)?.push(voice3.createCloseEvent("transfer_bridged"));
     session.shutdown({ drain: false });
     return "The caller is now connected to the human agent.";
   } catch (error) {
@@ -11583,6 +11590,7 @@ async function executeAgenticWarmTransfer(config, session) {
     consultRoom.off(RoomEvent.Disconnected, onConsultDisconnected);
     if (holdPlayer) await holdPlayer.close().catch(console.error);
     if (bridged) {
+      reportCloseEvents.get(session)?.push(voice3.createCloseEvent("transfer_bridged"));
       session.shutdown({ drain: false });
     } else if (callerOnHold && !callerLeft.signal.aborted) {
       session.input.setAudioEnabled(restoreAudio.input);
