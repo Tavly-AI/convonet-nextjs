@@ -208,11 +208,9 @@ function resolve_elevenlabs_temperature(voiceTemperature = 1) {
 
     return {
         // Minimum stability is 0.5. Maximum stability is 0.975.
-        // stability: Math.max(0.5, 0.5 - temperatureOffset * 0.5),
-        stability: 0.5,
-        // Minimum similarity boost is 0.5. Maximum similarity boost is 0.9875.
-        // similarity_boost: 0.75 - temperatureOffset * 0.25,
-        similarity_boost: 0.75,
+        stability: Math.max(0.5, 0.5 - temperatureOffset * 0.5),
+
+        similarity_boost: 0.75, // static for now
     };
 }
 

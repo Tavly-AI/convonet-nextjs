@@ -1,3 +1,4 @@
+import { custom_tts_node_setup } from '../ingestion/configure-voice-statck-tts-node.ts';
 import { Agent, dedent } from '@livekit/agents';
 import { createAllAgentToolsAvailable, getHandbookInstructions, getTimezonLanguageInstructions, Hold_conversation_NO_RESPONSE_NEEDED_requestHandler } from '../sharable-code/agent-helpers.ts';
 import type { RuntimeAgentConfig } from '../ingestion/get-agent-config.ts';
@@ -6,6 +7,7 @@ import { getSafetyGuardrailInstructions } from '../agent-config/security-fallbac
 
 export function createSinglePromptAgentFromData(agentConfig: RuntimeAgentConfig): Agent {
     return Agent.create({
+        ttsNode: custom_tts_node_setup,
         instructions: dedent` 
             ${agentConfig.llmConfig.generalPrompt.trim() || DEFAULT_GENERAL_PROMPT}
             ${getHandbookInstructions(agentConfig)}

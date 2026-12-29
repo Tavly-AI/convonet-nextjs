@@ -1,3 +1,4 @@
+import { custom_tts_node_setup } from '../../ingestion/configure-voice-statck-tts-node.ts';
 import { LIVEKIT_URL_OPTIONS } from '../../../../lib/constants.ts';
 import { Agent, audioFramesFromFile, Future, getJobContext, ToolFlag, ToolResult, tool, voice, waitUntilAborted, workflows } from '@livekit/agents';
 import { AudioSource, LocalAudioTrack, ParticipantKind, Room, RoomEvent, TrackPublishOptions } from '@livekit/rtc-node';
@@ -370,6 +371,7 @@ async function executeAgenticWarmTransfer(config: TransferCallTool, session: voi
     const callerContext = session.chatCtx.items.filter((item) => item.type === 'message').filter((item) => item.role === 'user').map((item) => item.textContent?.replace(/\s+/g, ' ').trim()).filter((text) => text && text.length >= 12).at(-1)?.slice(0, 160);
 
     const agent = Agent.create({
+      ttsNode: custom_tts_node_setup,
       instructions: [
         'You are an AI agent consulting privately with the person who answered the transfer call.',
         'Brief them on the relevant caller context.',

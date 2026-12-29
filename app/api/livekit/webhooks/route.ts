@@ -80,7 +80,9 @@ export async function POST(request: Request) {
 async function livekit_webhook_get_participant_left_to_calculate_duration(event: WebhookEvent) {
     const { participant, room } = event
     if (event.event !== "participant_left" || !room?.name || !participant) return
-    if (participant.kind !== ParticipantInfo_Kind.SIP && !participant.identity.startsWith("user-")) return
+    const { identity, kind, attributes } = participant
+    const isOriginalParticipant = kind === ParticipantInfo_Kind.SIP ? identity.startsWith("outbound-") || Boolean(attributes["sip.ruleID"]) : identity.startsWith("user-")
+    if (!isOriginalParticipant) return
 
     const joinedAtMs = participant.joinedAtMs || participant.joinedAt * BigInt(1000)
     const durationMs = event.createdAt * BigInt(1000) - joinedAtMs

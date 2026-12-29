@@ -50,11 +50,32 @@ import dotenv from "dotenv";
 import { existsSync } from "fs";
 import { fileURLToPath } from "url";
 
+// src/ingestion/configure-voice-statck-tts-node.ts
+import { Agent } from "@livekit/agents";
+import { TTS } from "@livekit/agents-plugin-elevenlabs";
+import { AudioFrame } from "@livekit/rtc-node";
+async function* custom_tts_node_setup(ctx, text, modelSettings) {
+  const stream = await Agent.default.ttsNode(ctx.agent, text, modelSettings);
+  if (!stream) return;
+  for await (const frame of stream) {
+    yield boostVolume(frame, ctx);
+  }
+}
+function boostVolume(frame, ctx) {
+  if (!(ctx.agent.getActivityOrThrow().tts instanceof TTS)) return frame;
+  const { volume } = ctx.session.userData;
+  if (typeof volume !== "number" || !Number.isFinite(volume)) return frame;
+  const gain = Math.max(0, Math.min(2, volume));
+  if (gain === 1) return frame;
+  const data = frame.data.map((sample) => Math.max(-32768, Math.min(32767, Math.round(sample * gain))));
+  return new AudioFrame(data, frame.sampleRate, frame.channels, frame.samplesPerChannel, frame.userdata);
+}
+
 // src/single-prompt/single-prompt-runtime.ts
-import { Agent as Agent3, dedent as dedent2 } from "@livekit/agents";
+import { Agent as Agent4, dedent as dedent2 } from "@livekit/agents";
 
 // src/sharable-code/agent-helpers.ts
-import { Agent as Agent2, dedent } from "@livekit/agents";
+import { Agent as Agent3, dedent } from "@livekit/agents";
 
 // src/agent-config/mcp-settings/mcp-tools.ts
 import { llm } from "@livekit/agents";
@@ -448,7 +469,7 @@ var LIVEKIT_URL_OPTIONS = {
 };
 
 // src/agent-config/general-tools/call-transfer.ts
-import { Agent, audioFramesFromFile, Future, getJobContext as getJobContext3, ToolFlag, ToolResult, tool as tool4, voice as voice3, waitUntilAborted, workflows } from "@livekit/agents";
+import { Agent as Agent2, audioFramesFromFile, Future, getJobContext as getJobContext3, ToolFlag, ToolResult, tool as tool4, voice as voice3, waitUntilAborted, workflows } from "@livekit/agents";
 import { AudioSource, LocalAudioTrack, ParticipantKind, Room, RoomEvent, TrackPublishOptions } from "@livekit/rtc-node";
 import { LiveKitAPI } from "livekit-server-sdk";
 
@@ -531,6 +552,9 @@ async function sendSessionReport(report, agentId, ctx, callType, fromNumber, toN
   return await response.json();
 }
 function deriveCallType(ctx) {
+  const roomName = ctx.room.name || ctx.job.room?.name;
+  if (roomName?.startsWith("inbound-")) return "inbound";
+  if (roomName?.startsWith("outbound-")) return "outbound";
   const participant = [...ctx.room.remoteParticipants.values()].find((p) => p.attributes["sip.callID"] !== void 0);
   if (!participant) {
     return "webrtc";
@@ -10949,7 +10973,7 @@ var BILLING_GLOBAL_CONFIG_VALUES = {
     eleven_multilingual_v2: 0.08,
     eleven_v3: 0.08,
     eleven_v3_conversational: 0.08,
-    eleven_v4: 0.08,
+    eleven_v4: 0.1,
     eleven_v4_turbo: 0.08,
     "sonic-3": 0.03,
     "sonic-3-latest": 0.03,
@@ -11136,11 +11160,9 @@ function resolve_elevenlabs_temperature(voiceTemperature = 1) {
   const temperatureOffset = boundedVoiceTemperature - 1;
   return {
     // Minimum stability is 0.5. Maximum stability is 0.975.
-    // stability: Math.max(0.5, 0.5 - temperatureOffset * 0.5),
-    stability: 0.5,
-    // Minimum similarity boost is 0.5. Maximum similarity boost is 0.9875.
-    // similarity_boost: 0.75 - temperatureOffset * 0.25,
+    stability: Math.max(0.5, 0.5 - temperatureOffset * 0.5),
     similarity_boost: 0.75
+    // static for now
   };
 }
 function resolve_elevenlabs_speed(voiceSpeed = 1) {
@@ -11444,7 +11466,8 @@ async function executeAgenticWarmTransfer(config, session) {
     if (!trunkId) return "No outbound SIP trunk is configured for this number.";
     callerLeft.signal.throwIfAborted();
     const callerContext = session.chatCtx.items.filter((item) => item.type === "message").filter((item) => item.role === "user").map((item) => item.textContent?.replace(/\s+/g, " ").trim()).filter((text) => text && text.length >= 12).at(-1)?.slice(0, 160);
-    const agent = Agent.create({
+    const agent = Agent2.create({
+      ttsNode: custom_tts_node_setup,
       instructions: [
         "You are an AI agent consulting privately with the person who answered the transfer call.",
         "Brief them on the relevant caller context.",
@@ -12026,7 +12049,7 @@ ${enabledGuidelines.join("\n")}`;
 }
 var Hold_conversation_NO_RESPONSE_NEEDED_requestHandler = class {
   static async *llmNode(ctx, chatCtx, toolCtx, modelSettings) {
-    const stream = await Agent2.default.llmNode(ctx.agent, chatCtx, toolCtx, modelSettings);
+    const stream = await Agent3.default.llmNode(ctx.agent, chatCtx, toolCtx, modelSettings);
     if (!stream) return;
     const markers = ["NO_RESPONSE_NEEDED", "NO_RESPONSE_NEED"];
     const buffered = [];
@@ -12125,7 +12148,8 @@ function getSafetyGuardrailInstructions(agentConfig) {
 
 // src/single-prompt/single-prompt-runtime.ts
 function createSinglePromptAgentFromData(agentConfig) {
-  return Agent3.create({
+  return Agent4.create({
+    ttsNode: custom_tts_node_setup,
     instructions: dedent2` 
             ${agentConfig.llmConfig.generalPrompt.trim() || DEFAULT_GENERAL_PROMPT}
             ${getHandbookInstructions(agentConfig)}
@@ -12145,7 +12169,7 @@ var DEFAULT_GENERAL_PROMPT = dedent2`
 `;
 
 // src/conversational-flow/conversational-flow-runtime.ts
-import { Agent as Agent4, handoff as handoff2, tool as tool10 } from "@livekit/agents";
+import { Agent as Agent5, handoff as handoff2, tool as tool10 } from "@livekit/agents";
 function createConversationalFlowAgentFromData(nodes, agentConfig) {
   const getNode = (id) => {
     const node = new Map(nodes.map((node2) => [node2.id, node2])).get(id);
@@ -12157,7 +12181,8 @@ function createConversationalFlowAgentFromData(nodes, agentConfig) {
     if (node.type !== "conversation" && node.type !== "subagent") {
       throw new Error(`Flow node ${id} has unsupported type: ${node.type}`);
     }
-    return Agent4.create({
+    return Agent5.create({
+      ttsNode: custom_tts_node_setup,
       instructions: `
                 ${agentConfig.llmConfig.generalPrompt.trim() || "You are a helpful voice assistant."}
 

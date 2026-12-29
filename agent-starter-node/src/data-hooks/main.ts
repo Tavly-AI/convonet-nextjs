@@ -66,6 +66,11 @@ async function sendSessionReport(report: Record<string, unknown>, agentId: strin
 // derivations
 
 export function deriveCallType(ctx: JobContext): NonNullable<CallRecordDatabaseData["call_type"]> {
+
+    const roomName = ctx.room.name || ctx.job.room?.name;
+    if (roomName?.startsWith("inbound-")) return "inbound";
+    if (roomName?.startsWith("outbound-")) return "outbound";
+
     const participant = [...ctx.room.remoteParticipants.values()].find((p) => p.attributes["sip.callID"] !== undefined);
 
     if (!participant) { return "webrtc"; }

@@ -1,3 +1,4 @@
+import { custom_tts_node_setup } from '../ingestion/configure-voice-statck-tts-node.ts';
 import { Agent, handoff, tool, type voice } from "@livekit/agents"
 
 import type { CF } from "../../../app/agents-conversational-flow/_types/global-cf-types.ts"
@@ -22,6 +23,7 @@ export function createConversationalFlowAgentFromData(nodes: FlowNode[], agentCo
         }
 
         return Agent.create({
+            ttsNode: custom_tts_node_setup,
             instructions: `
                 ${agentConfig.llmConfig.generalPrompt.trim() || "You are a helpful voice assistant."}\n\n
                 ${getHandbookInstructions(agentConfig)}
