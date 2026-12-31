@@ -90,7 +90,11 @@ export function PhoneNumberForm({
             />
           </div>
           <div className="flex justify-end">
-            <Button type="button" disabled={isPending} onClick={saveNickname}>
+            <Button
+              type="button"
+              disabled={isPending || nickname.trim() === initialNickname.trim()}
+              onClick={saveNickname}
+            >
               Save
             </Button>
           </div>
@@ -153,6 +157,9 @@ function AgentSettingsCard({
   const [webhookEnabled, setWebhookEnabled] = useState(Boolean(initialWebhookEnabled))
   const [webhookUrl, setWebhookUrl] = useState(initialWebhookUrl ?? "")
   const [fallbackNumber, setFallbackNumber] = useState(initialFallbackNumber ?? "")
+
+  const hasChanges = selectedAgentId !== (initialSelectedAgentId || "none") || normalizeCountries(countriesValue) !== normalizeCountries(initialCountriesValue) || (type === "inbound" && ((webhookEnabled ? webhookUrl.trim() : "") !== (initialWebhookUrl ?? "").trim() || fallbackNumber.trim() !== (initialFallbackNumber ?? "").trim()))
+
   const title = type === "inbound" ? "Inbound Call Agent" : "Outbound Call Agent"
   const agentNameCounts = agents.reduce<Map<string, number>>((counts, agent) => { counts.set(agent.name, (counts.get(agent.name) ?? 0) + 1); return counts }, new Map())
 
@@ -262,7 +269,7 @@ function AgentSettingsCard({
           <div className="flex justify-end">
             <Button
               type="button"
-              disabled={isPending}
+              disabled={isPending || !hasChanges}
               onClick={type === "inbound" ? saveInbound : saveOutbound}
             >
               Save
@@ -272,4 +279,12 @@ function AgentSettingsCard({
       </Card>
     </section>
   )
+}
+
+
+// MISC CODE
+
+function normalizeCountries(value: string) {
+  const codes = value.split(",").map((code) => code.trim().toUpperCase()).filter(Boolean)
+  return [...new Set(codes)].sort().join(",")
 }
