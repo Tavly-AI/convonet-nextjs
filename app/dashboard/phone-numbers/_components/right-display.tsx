@@ -27,6 +27,7 @@ import {
 } from "./main-display/delete-phone-number"
 import { PhoneNumberForm } from "./main-display/phone-number-form"
 import { OutboundCallMaker } from "./main-display/outbound-call-maker"
+import { SetupByobModal } from "./side-display/setup-byob-modal"
 import { getVoiceAgents } from "../_lib/phone-number-config-actions"
 
 export const releasableNumberProviders = ["twilio", "custom"] as const
@@ -89,6 +90,9 @@ export async function RightDisplay({
         </div>
 
         <CardAction className="flex items-center gap-2">
+          {phoneNumber.providerType === "custom" satisfies (typeof releasableNumberProviders)[number] && (
+            <SetupByobModal key={phoneNumber.id} phoneNumber={phoneNumber.phoneNumber} />
+          )}
           <DeletePhoneNumber
             phoneNumberId={phoneNumber.id}
             phoneNumber={phoneNumber.phoneNumber}

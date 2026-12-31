@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { getCurrentWorkspaceId } from "@/app/agents/_lib/helper-actions"
 import { setupLiveKitNumber, updateLiveKitNumber } from "@/app/dashboard/phone-numbers/_lib/livekit-setup-number"
 import { prisma } from "@/lib/prisma"
+import type { releasableNumberProviders } from "../_components/right-display"
 
 export type SetupByobInput = {
     existingPhoneNumber?: string
@@ -66,6 +67,8 @@ async function updateExistingByobPhoneNumber({
         where: {
             workspaceId,
             phoneNumber: existingPhoneNumber,
+            providerType: "custom" satisfies (typeof releasableNumberProviders)[number],
+            sipTrunkConnection: { workspaceId, providerType: "custom" satisfies (typeof releasableNumberProviders)[number] },
         },
         select: {
             id: true,

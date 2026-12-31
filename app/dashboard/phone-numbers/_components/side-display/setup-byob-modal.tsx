@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label"
 import { prisma } from "@/lib/prisma"
 import { ChevronDownIcon } from "lucide-react"
 import { ByobSaveActions } from "./byob-save-actions"
+import type { releasableNumberProviders } from "../right-display"
 
 type SetupByobModalProps = {
   phoneNumber?: string
@@ -38,20 +39,23 @@ export async function SetupByobModal({ phoneNumber }: SetupByobModalProps) {
       where: {
         workspaceId,
         phoneNumber,
+        providerType: "custom" satisfies (typeof releasableNumberProviders)[number],
+        sipTrunkConnection: { workspaceId, providerType: "custom" satisfies (typeof releasableNumberProviders)[number] },
       },
       include: {
-        config: true,
         sipTrunkConnection: true,
       },
     })
     : null
+
+  if (phoneNumber && !existingPhoneNumber) return null
 
   async function submitByobDetails(formData: FormData) {
     "use server"
 
     await saveByobDetails({
       existingPhoneNumber: existingPhoneNumber?.phoneNumber,
-      phoneNumber: readString(formData.get("phoneNumber")),
+      phoneNumber: existingPhoneNumber?.phoneNumber ?? readString(formData.get("phoneNumber")),
       terminationUri: readString(formData.get("terminationUri")),
       authUsername: readOptionalString(formData.get("authUsername")),
       authPassword: readOptionalString(formData.get("authPassword")),
@@ -61,8 +65,8 @@ export async function SetupByobModal({ phoneNumber }: SetupByobModalProps) {
 
   return (
     <Dialog>
-      <DialogTrigger render={<Button variant="outline" className="rounded-t-none" />}>
-        Setup BYOB
+      <DialogTrigger render={<Button variant="outline" className={existingPhoneNumber?.phoneNumber ? "" : "rounded-t-none"} />}>
+        {existingPhoneNumber?.phoneNumber ? "Edit SIP trunk" : "Setup BYOB"}
       </DialogTrigger>
 
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto p-0">
@@ -82,7 +86,8 @@ export async function SetupByobModal({ phoneNumber }: SetupByobModalProps) {
               <Input
                 id="byob-phone-number"
                 name="phoneNumber"
-                defaultValue={existingPhoneNumber?.phoneNumber ?? phoneNumber}
+                defaultValue={existingPhoneNumber?.phoneNumber}
+                disabled={Boolean(existingPhoneNumber?.phoneNumber)}
                 placeholder="Enter phone number"
               />
             </div>
