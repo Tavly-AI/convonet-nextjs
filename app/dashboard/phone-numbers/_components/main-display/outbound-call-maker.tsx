@@ -22,12 +22,12 @@ export function OutboundCallMaker({ phoneNumberId }: { phoneNumberId: string }) 
           destinationNumber,
         })
         if ("error" in call) {
-          toast.error(call.error)
+          display_good_error(call.error)
           return
         }
         toast.success(`Call connected. Room: ${call.roomName}`)
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Failed to start test call.")
+        display_good_error(error)
       }
     })
   }
@@ -58,4 +58,20 @@ export function OutboundCallMaker({ phoneNumberId }: { phoneNumberId: string }) 
       </Card>
     </section>
   )
+}
+
+// MISC CODE
+
+function display_good_error(error: unknown) {
+  const message = (error instanceof Error ? error.message : typeof error === "string" ? error : "").trim()
+
+  if (
+    !message ||
+    /Minified React error #\d+|An error occurred in the Server Components render/i.test(message)
+  ) {
+    toast.error("Failed to start the test call. Please try again.")
+    return
+  }
+
+  toast.error(message)
 }
