@@ -1,3 +1,4 @@
+import { derive_knowledge_base_retrieved_contents_url } from "./session-report-derive-knowledge-base-retrieved-contents-url"
 import { NextResponse } from "next/server"
 import { completeCallAnalysis } from "./complete-call-analysis"
 
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
     const chatHistory = body.report.chat_history.items
     const derived_call_analysis = await deriveCallAnalysis(chatHistory, agent.config as PostCallAnalysisSettings)
     const disconnectReason = deriveAgentDisconnectReason(body.report)
+    const transcript = deriveTranscript(chatHistory)
 
     const data = {
       workspaceId: agent.workspaceId,
@@ -34,7 +36,7 @@ export async function POST(request: Request) {
         call_status: deriveCallStatus(disconnectReason),
       }),
       ...deriveDirectData(body),
-      ...deriveTranscript(chatHistory),
+      ...transcript,
       ...deriveHardcodedFields(),
       ...deriveRecording(body.report),
       latency: deriveLatency(chatHistory),
@@ -70,7 +72,7 @@ export async function POST(request: Request) {
     // =======================================================
 
 
-    await billingInitializePostServiceBillingPipeline({
+    const call_cost = await billingInitializePostServiceBillingPipeline({
       body,
       agent: {
         ...agent,
@@ -80,7 +82,15 @@ export async function POST(request: Request) {
       },
     })
 
-    return NextResponse.json({ received: true, derived_call_analysis })
+    const knowledgeBaseRetrievedContentsUrl = await derive_knowledge_base_retrieved_contents_url({
+      workspaceId: agent.workspaceId,
+      callId: body.report.room,
+      transcript: transcript.transcript_with_tool_calls,
+      config: agentConfig,
+      llmConfig: agent.llmConfig as AgentSessionAgent["llmConfig"],
+    })
+
+    return NextResponse.json({ received: true, knowledge_base_retrieved_contents_url: knowledgeBaseRetrievedContentsUrl, derived_call_analysis, disconnection_reason: disconnectReason, latency: data.latency, call_cost, llm_token_usage: data.llm_token_usage })
   } catch (error) {
     console.error("LiveKit session report failed", error)
     return NextResponse.json({ error: "Failed to persist LiveKit session report" }, { status: 500 })

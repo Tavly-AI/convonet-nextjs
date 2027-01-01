@@ -58,6 +58,8 @@ export async function billingInitializePostServiceBillingPipeline(input: Billing
         amount: billing_totalCost,
         callCost: billing_callCost,
     })
+
+    return billing_callCost
 }
 
 function getReportedModel_from_sessionReport(body: BillingGlobalTypes["PostServiceInput"]["body"], usageType: "tts_usage" | "stt_usage" | "llm_usage",) {

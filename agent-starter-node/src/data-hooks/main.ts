@@ -7,6 +7,7 @@ import {
     webhook_global_level_webhooks_call_ended_action,
     webhook_global_level_webhooks_chat_ended_action,
     webhook_global_level_webhooks_transcript_updated_action,
+    webhook_global_level_webhooks_transfer_action,
 } from '../webhooks/agent-and-global-webhook-handler.ts';
 
 type SessionDataHooksOptions = {
@@ -28,14 +29,9 @@ export function registerSessionDataHooks({ ctx, session, agentConfig, closeEvent
     ctx.addShutdownCallback(async () => {
         try {
             const report: SessionReport = ctx.makeSessionReport(session);
-            const ended = agentConfig.channel === 'chat'
-                ? await webhook_global_level_webhooks_chat_ended_action(report, agentConfig.id, agentConfig)
-                : await webhook_global_level_webhooks_call_ended_action({ report, agentId: agentConfig.id, agentConfig, callType, fromNumber, toNumber });
             const reportJson = voice.sessionReportToJSON({ ...report, events: [...new Set([...report.events, ...closeEvents])], });
             const result = await sendSessionReport(reportJson, agentConfig.id, ctx, callType, fromNumber, toNumber);
-            if (ended && result?.derived_call_analysis) {
-                await webhook_global_level_webhooks_analyzed_action(agentConfig, ended, result.derived_call_analysis);
-            }
+            await handle_all_kinds_of_webhooks_to_emit(ctx, { report, agentId: agentConfig.id, agentConfig, callType, fromNumber, toNumber, disconnectionReason: result?.disconnection_reason ?? null, latency: result?.latency ?? null, knowledgeBaseRetrievedContentsUrl: result?.knowledge_base_retrieved_contents_url ?? null, call_cost: result?.call_cost ?? null, llm_token_usage: result?.llm_token_usage ?? null, }, result?.derived_call_analysis);
         } catch (error) {
             console.error('Failed to send LiveKit session report to Next.js', error);
         }
@@ -60,7 +56,7 @@ async function sendSessionReport(report: Record<string, unknown>, agentId: strin
     console.info("Session report response from Next.js", { jobId: ctx.job.id, status: response.status, });
 
     if (!response.ok) { throw new Error(`Observability ingestion failed (${response.status}): ${await response.text()}`); }
-    return await response.json() as { received: true; derived_call_analysis?: NonNullable<CallRecordDatabaseData["call_analysis"]>; };
+    return await response.json() as { received: true; disconnection_reason?: CallRecordDatabaseData["disconnection_reason"]; derived_call_analysis?: NonNullable<CallRecordDatabaseData["call_analysis"]>; } & Partial<Pick<CallRecordDatabaseData, "latency" | "call_cost" | "llm_token_usage" | "knowledge_base_retrieved_contents_url">>;
 }
 
 // derivations
@@ -178,4 +174,60 @@ function registerSessionErrorEvents(ctx: JobContext, session: voice.AgentSession
         closeEvents.push(event);
         void ctx.deleteRoom().finally(() => ctx.shutdown(event.error.type));
     });
+}
+
+
+async function handle_all_kinds_of_webhooks_to_emit(ctx: JobContext, options: Parameters<typeof webhook_global_level_webhooks_call_ended_action>[0], analysis?: NonNullable<CallRecordDatabaseData["call_analysis"]>,) {
+    const { report, agentId, agentConfig } = options;
+
+
+    // ===================================================================
+    // =================== ENDED CALL WEBHOOKS ========================
+    // ===================================================================
+
+    const ended = agentConfig.channel === 'chat'
+        ? await webhook_global_level_webhooks_chat_ended_action(report, agentId, agentConfig, ctx, options.call_cost)
+        : await webhook_global_level_webhooks_call_ended_action(options);
+
+    // ===================================================================
+    // =================== ANALYZED CALL WEBHOOKS ========================
+    // ===================================================================
+
+    if (ended && analysis) { await webhook_global_level_webhooks_analyzed_action(agentConfig, ended, analysis); }
+
+    // ===================================================================
+    // =================== TRANSFER CALL WEBHOOKS ========================
+    // ===================================================================
+
+    const transferTool = agentConfig.config.generalTools.find(tool => tool.type === 'transfer_call');
+    if (!transferTool) return;
+
+    for (const item of report.chatHistory.items) {
+        if (item.type !== 'function_call' || item.name !== transferTool.name.trim()) continue;
+
+        let destination = transferTool.transfer_destination;
+
+        if (destination.type === 'inferred') {
+            let args: { destination?: unknown } | null;
+
+            try { args = JSON.parse(item.args); } catch { continue }
+
+            if (typeof args?.destination !== 'string') continue;
+            destination = { type: 'predefined', number: args.destination };
+        }
+
+        const destination_number = destination.number.trim().replace(/^tel:/i, '');
+        if (!destination_number) continue;
+
+        const transfer = {
+            transfer_destination: {
+                number: destination_number,
+                ...(destination.extension !== undefined && { extension: destination.extension }),
+            },
+            transfer_option: transferTool.transfer_option,
+        };
+        for (const event of ['transfer_started', 'transfer_bridged', 'transfer_ended'] as const) {
+            await webhook_global_level_webhooks_transfer_action(event, report, agentConfig, transfer, options.callType ?? 'webrtc', ctx, options.knowledgeBaseRetrievedContentsUrl);
+        }
+    }
 }

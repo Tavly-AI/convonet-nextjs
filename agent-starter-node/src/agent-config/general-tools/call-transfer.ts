@@ -6,7 +6,6 @@ import { LiveKitAPI, type TransferSipParticipantOptions } from 'livekit-server-s
 import type { TransferCallTool } from '../../../../app/agents/_lib/functions/general-tools.ts';
 import { reportCloseEvents } from '../../data-hooks/main.ts';
 import { type RuntimeAgentConfig, getAgentConfig } from '../../ingestion/get-agent-config.ts';
-import { webhook_global_level_webhooks_transfer_action } from '../../webhooks/agent-and-global-webhook-handler.ts';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { createVoiceStack } from '../../ingestion/configure-voice-stack.ts';
@@ -72,15 +71,6 @@ async function resolvePublicHandOff(option: TransferCallTool['transfer_option'],
 
   await speech.waitForPlayout();
 }
-
-// EMIT WEBHOOK
-
-function createTransferWebhookEmitter(session: voice.AgentSession, agentConfig: RuntimeAgentConfig, destination: string, option: TransferCallTool['transfer_option'],) {
-  const transfer = { transfer_destination: { number: destination.replace(/^tel:/i, '') }, transfer_option: option, };
-  let delivery = Promise.resolve();
-  return (event: Parameters<typeof webhook_global_level_webhooks_transfer_action>[0]) => { delivery = delivery.then(() => webhook_global_level_webhooks_transfer_action(event, session, agentConfig, transfer)); };
-}
-
 
 function getTransferDtmf(config: TransferCallTool): string | undefined {
   if (config.transfer_destination.type !== 'predefined') return undefined;
